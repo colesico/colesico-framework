@@ -3,14 +3,13 @@ name: colesico
 on:
   push:
     branches:
-      - main
-  workflow_dispatch:
-  
+      - master
+
 jobs:
   build:
     strategy:
       matrix:
-        platform: [ubuntu-latest]
+        platform: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.platform }}
     steps:
     - uses: actions/checkout@v4
@@ -31,10 +30,4 @@ jobs:
     - name: Build
       run: mvn --no-transfer-progress -q -B -DskipTests package
     - name: Test
-      run: mvn --no-transfer-progress test
-
-
-
-
-
-
+      run: mvn --no-transfer-progress test 
