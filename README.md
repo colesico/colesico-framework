@@ -25,6 +25,16 @@ To build colesico framework with maven:
 $ mvn clean install
 ```
 
+## Deployment
+
+Releases are published to Maven Central through the Central Publisher Portal.
+Generate a user token at https://central.sonatype.com/account, add it as the
+`central` server in `~/.m2/settings.xml` (see `mvn-deploy.sh`), then run:
+
+```bash
+$ ./mvn-deploy.sh
+```
+
 ## Maven dependency
 
 ```xml
