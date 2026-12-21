@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,14 +19,13 @@ module colesico.framework.hocon {
 
     // Compile time
     requires static java.compiler;
-    requires static com.squareup.javapoet;
+    requires static com.palantir.javapoet;
 
     // Inherited in client projects
     requires transitive colesico.framework.ioc;
     requires transitive colesico.framework.config;
 
     requires org.slf4j;
-    requires static org.apache.commons.lang3;
     requires typesafe.config;
 
     // Exports

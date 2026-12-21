@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -34,7 +34,7 @@ public class CustomFactoryElement extends FactoryElement {
                                 ScopeElement scope,
                                 ConditionElement condition,
                                 SubstitutionElement substitution,
-                                Boolean polyproduce,
+                                Integer polyproduce,
                                 PostProduceElement postProduce,
                                 String named,
                                 ClassifierType classed,
@@ -58,16 +58,16 @@ public class CustomFactoryElement extends FactoryElement {
         this.producerMethod = producerMethod;
     }
 
-    public MethodElement getProducerMethod() {
+    public MethodElement producerMethod() {
         return producerMethod;
     }
 
-    public SubstitutionElement getSubstitution() {
+    public SubstitutionElement substitution() {
         return substitution;
     }
 
     @Override
-    public Element getOriginElement() {
+    public Element originElement() {
         return producerMethod.unwrap();
     }
 

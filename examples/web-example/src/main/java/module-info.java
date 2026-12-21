@@ -1,21 +1,20 @@
 module colesico.framework.example.web {
 
-    requires colesico.framework.undertow;
-    requires colesico.framework.weblet;
-    requires colesico.framework.restlet;
-    requires colesico.framework.webstatic;
-    requires colesico.framework.pebble;
+    requires transitive colesico.framework.fusionhttp;
+    requires transitive colesico.framework.weblet;
+    requires transitive colesico.framework.restlet;
+    requires transitive colesico.framework.webstatic;
+    requires transitive colesico.framework.pebble;
 
-    requires ch.qos.logback.classic;
+    requires org.slf4j;
 
     exports colesico.framework.example.web.params;
     exports colesico.framework.example.web.staticres;
     exports colesico.framework.example.web.pebble;
     exports colesico.framework.example.web.localization;
 
-    opens colesico.framework.example.web.staticres.webpub;
-    opens colesico.framework.example.web.trimou.tmpl;
-    opens colesico.framework.example.web.pebble.tmpl;
-    opens colesico.framework.example.web.localization.t9n;
+    opens colesico.framework.example.web.webpub;
+    opens colesico.framework.example.web.tmpl;
+    opens colesico.framework.example.web.t9n;
 
 }

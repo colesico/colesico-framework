@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -30,7 +30,7 @@ public final class ServiceMethodElement {
     /**
      * Parent service
      */
-    protected ServiceElement parentService;
+    ServiceElement parentService;
 
     /**
      * Origin service method reference
@@ -45,7 +45,7 @@ public final class ServiceMethodElement {
     private final boolean isPlain;
 
     /**
-     * Indicates that the method is not tele-method
+     * Indicates that the method is not tele-command
      */
     private final boolean isLocal;
 
@@ -62,6 +62,11 @@ public final class ServiceMethodElement {
     private InterceptionElement interception;
 
     /**
+     * Service method params
+     */
+    private final List<ServiceParameterElement> parameters = new ArrayList<>();
+
+    /**
      * Common purpose properties
      */
     private final Map<Class, Object> properties;
@@ -75,7 +80,7 @@ public final class ServiceMethodElement {
         this.properties = new HashMap();
     }
 
-    public <P> P getProperty(Class<P> propertyClass) {
+    public <P> P property(Class<P> propertyClass) {
         return (P) properties.get(propertyClass);
     }
 
@@ -83,12 +88,16 @@ public final class ServiceMethodElement {
         properties.put(property.getClass(), property);
     }
 
-    public final void addInterception(String interceptionPhase, InterceptionElement interception) {
+    public void addInterception(String interceptionPhase, InterceptionElement interception) {
         List<InterceptionElement> phaseInterceptions = this.interceptionsByPhase.computeIfAbsent(interceptionPhase, k -> new ArrayList<>());
         phaseInterceptions.add(interception);
     }
 
-    public InterceptionElement getInterception() {
+    public void addParameter(ServiceParameterElement parametr) {
+        parameters.add(parametr);
+    }
+
+    public InterceptionElement interception() {
         return interception;
     }
 
@@ -96,15 +105,15 @@ public final class ServiceMethodElement {
         this.interception = interception;
     }
 
-    public final String getName() {
-        return originMethod.getName();
+    public String name() {
+        return originMethod.name();
     }
 
-    public final MethodElement getOriginMethod() {
+    public MethodElement originMethod() {
         return originMethod;
     }
 
-    public final boolean isLocal() {
+    public boolean isLocal() {
         return isLocal;
     }
 
@@ -116,7 +125,7 @@ public final class ServiceMethodElement {
         return isPostConstructListener;
     }
 
-    public final List<InterceptionElement> getPhaseInterceptions(String interceptionPhase) {
+    public List<InterceptionElement> phaseInterceptions(String interceptionPhase) {
         List<InterceptionElement> phaseInterceptions = interceptionsByPhase.get(interceptionPhase);
         if (phaseInterceptions == null) {
             return new ArrayList<>();
@@ -124,8 +133,12 @@ public final class ServiceMethodElement {
         return Collections.unmodifiableList(phaseInterceptions);
     }
 
-    public ServiceElement getParentService() {
+    public ServiceElement parentService() {
         return parentService;
+    }
+
+    public List<ServiceParameterElement> parameters() {
+        return parameters;
     }
 
     @Override

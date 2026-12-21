@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,7 @@
 
 package colesico.framework.assist.codegen.model;
 
-import colesico.framework.assist.StrUtils;
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.assist.StringUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.AnnotationMirror;
@@ -32,6 +31,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+import static colesico.framework.assist.StringUtils.isBlank;
+
 abstract public class ParserElement extends Assist {
 
     public ParserElement(ProcessingEnvironment processingEnv) {
@@ -43,31 +44,31 @@ abstract public class ParserElement extends Assist {
      */
     abstract public Element unwrap();
 
-    abstract public TypeMirror getOriginType();
+    abstract public TypeMirror originType();
 
-    public String getName() {
+    public String name() {
         return unwrap().getSimpleName().toString();
     }
 
     public ClassType asClassType() {
-        if (getOriginType().getKind() == TypeKind.DECLARED) {
-            return new ClassType(getProcessingEnv(), (DeclaredType) getOriginType());
+        if (originType().getKind() == TypeKind.DECLARED) {
+            return new ClassType(processingEnv(), (DeclaredType) originType());
         }
         return null;
     }
 
-    public String getNameWithPrefix(String prefix) {
-        if (StringUtils.isEmpty(prefix)) {
-            return getName();
+    public String nameWithPrefix(String prefix) {
+        if (isBlank(prefix)) {
+            return name();
         }
-        return StrUtils.addPrefix(prefix, getName());
+        return StringUtils.addPrefix(prefix, name());
     }
 
-    public ModuleElement getModule() {
-        return getElementUtils().getModuleOf(unwrap());
+    public ModuleElement module() {
+        return elementUtils().getModuleOf(unwrap());
     }
 
-    public PackageElement getPackage() {
+    public PackageElement packageElm() {
         Element enclosingElement = unwrap().getEnclosingElement();
         while (!(enclosingElement instanceof PackageElement)) {
             enclosingElement = enclosingElement.getEnclosingElement();
@@ -76,13 +77,13 @@ abstract public class ParserElement extends Assist {
         return packageElement;
     }
 
-    public String getPackageName() {
-        PackageElement packageElement = getPackage();
+    public String packageName() {
+        PackageElement packageElement = packageElm();
         return packageElement.getQualifiedName().toString();
     }
 
 
-    public <A extends Annotation> AnnotationAssist<A> getAnnotation(Class<A> annClass) {
+    public <A extends Annotation> AnnotationAssist<A> annotation(Class<A> annClass) {
         A annotation = unwrap().getAnnotation(annClass);
         if (annotation == null) {
             return null;
@@ -90,7 +91,7 @@ abstract public class ParserElement extends Assist {
         return new AnnotationAssist<>(processingEnv, annotation);
     }
 
-    public List<AnnotationType> getAnnotationTypes() {
+    public List<AnnotationType> annotationTypes() {
         List<? extends AnnotationMirror> ams = unwrap().getAnnotationMirrors();
         List<AnnotationType> result = new ArrayList<>();
         for (AnnotationMirror am : ams) {
@@ -100,15 +101,15 @@ abstract public class ParserElement extends Assist {
     }
 
     public boolean checkPackageAccessibility(String targetModule) {
-        if (getModule().isOpen()) {
+        if (module().isOpen()) {
             return true;
         }
 
-        if (getModule().isUnnamed()) {
+        if (module().isUnnamed()) {
             return true;
         }
 
-        List<? extends ModuleElement.Directive> directives = getModule().getDirectives();
+        List<? extends ModuleElement.Directive> directives = module().getDirectives();
 
         for (ModuleElement.Directive d : directives) {
             if (d.getKind() != ModuleElement.DirectiveKind.EXPORTS) {
@@ -116,7 +117,7 @@ abstract public class ParserElement extends Assist {
             }
             ModuleElement.ExportsDirective ed = (ModuleElement.ExportsDirective) d;
             String pkgName = ed.getPackage().getQualifiedName().toString();
-            if (!getPackage().getQualifiedName().toString().equals(pkgName)) {
+            if (!packageElm().getQualifiedName().toString().equals(pkgName)) {
                 continue;
             }
             List<? extends ModuleElement> targetModules = ed.getTargetModules();

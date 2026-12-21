@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,7 @@ import colesico.framework.ioc.scope.Fabricator;
 import colesico.framework.ioc.scope.ThreadScope;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -30,49 +31,54 @@ import java.util.Set;
  */
 public final class ThreadScopeImpl implements ThreadScope {
 
-    private final ThreadLocal<Map<Key<?>, Object>> beansHolder;
+    private final ThreadLocal<Map<Key<?>, Object>> dataHolder;
 
     public ThreadScopeImpl() {
-        beansHolder = ThreadLocal.withInitial(HashMap::new);
+        dataHolder = ThreadLocal.withInitial(HashMap::new);
+    }
+
+    @Override
+    public void forTask(Runnable task) {
+        dataHolder.get().clear();
+        try {
+            task.run();
+        } finally {
+            dataHolder.remove();
+        }
     }
 
     @Override
     public <T> void remove(Key<T> key) {
-        beansHolder.get().remove(key);
+        dataHolder.get().remove(key);
     }
 
     @Override
-    public Set<Key<?>> getKeys() {
-        return beansHolder.get().keySet();
+    public Set<Key<?>> keys() {
+        return new HashSet<>(dataHolder.get().keySet());
+    }
+
+    @Override
+    public void clear() {
+        dataHolder.set(new HashMap<>());
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T, C> T get(Key<T> key, Fabricator<T, C> fabricator, C fabricationContext) {
-        Map beans = beansHolder.get();
-        Object obj = beans.computeIfAbsent(key, k -> fabricator.fabricate(fabricationContext));
+        var data = dataHolder.get();
+        Object obj = data.computeIfAbsent(key, k -> fabricator.fabricate(fabricationContext));
         return (T) obj;
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T> T get(Key<T> key) {
-        return (T) beansHolder.get().get(key);
+        return (T) dataHolder.get().get(key);
     }
 
     @Override
     public <T> void put(Key<T> key, T value) {
-        beansHolder.get().put(key, value);
-    }
-
-    @Override
-    public void init() {
-        beansHolder.get().clear();
-    }
-
-    @Override
-    public void destroy() {
-        beansHolder.remove();
+        dataHolder.get().put(key, value);
     }
 
 }

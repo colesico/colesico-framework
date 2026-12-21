@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -37,14 +37,16 @@ abstract public class FactoryElement {
     protected final SubstitutionElement substitution;
 
     /**
+     * Polyproduce order for poliptodicing.
+     * Null value if poliproducing not specified
      * {@link colesico.framework.ioc.production.Polyproduce}
      */
-    protected final Boolean polyproduce;
+    protected final Integer polyproduce;
 
     protected final PostProduceElement postProduce;
 
     /**
-     * {@link javax.inject.Named}
+     * {@link jakarta.inject.Named}
      */
     protected final String named;
 
@@ -79,7 +81,7 @@ abstract public class FactoryElement {
                           ScopeElement scope,
                           ConditionElement condition,
                           SubstitutionElement substitution,
-                          Boolean polyproduce,
+                          Integer polyproduce,
                           PostProduceElement postProduce,
                           String named,
                           ClassifierType classed,
@@ -101,7 +103,7 @@ abstract public class FactoryElement {
         this.postConstructListeners = postConstructListeners;
     }
 
-    abstract public Element getOriginElement();
+    abstract public Element originElement();
 
     public void addParameter(InjectableElement paramElm) {
         this.parameters.add(paramElm);
@@ -111,7 +113,7 @@ abstract public class FactoryElement {
         keyTypes.add(st);
     }
 
-    public final String getFactoryMethodName() {
+    public final String factoryMethodName() {
         return factoryMethodBaseName + "Factory" + factoryIndex;
     }
 
@@ -119,47 +121,47 @@ abstract public class FactoryElement {
         this.factoryIndex = factoryIndex;
     }
 
-    public ClassType getSuppliedType() {
+    public ClassType suppliedType() {
         return suppliedType;
     }
 
-    public String getFactoryMethodBaseName() {
+    public String factoryMethodBaseName() {
         return factoryMethodBaseName;
     }
 
-    public ScopeElement getScope() {
+    public ScopeElement scope() {
         return scope;
     }
 
-    public ConditionElement getCondition() {
+    public ConditionElement condition() {
         return condition;
     }
 
-    public SubstitutionElement getSubstitution() {
+    public SubstitutionElement substitution() {
         return substitution;
     }
 
-    public Boolean getPolyproduce() {
+    public Integer polyproduce() {
         return polyproduce;
     }
 
-    public String getNamed() {
+    public String named() {
         return named;
     }
 
-    public ClassifierType getClassed() {
+    public ClassifierType classed() {
         return classed;
     }
 
-    public PostProduceElement getPostProduce() {
+    public PostProduceElement postProduce() {
         return postProduce;
     }
 
-    public List<InjectableElement> getParameters() {
+    public List<InjectableElement> parameters() {
         return parameters;
     }
 
-    public List<MethodElement> getPostConstructListeners() {
+    public List<MethodElement> postConstructListeners() {
         return postConstructListeners;
     }
 
@@ -171,11 +173,11 @@ abstract public class FactoryElement {
         return notifyPostProduce;
     }
 
-    public int getFactoryIndex() {
+    public int factoryIndex() {
         return factoryIndex;
     }
 
-    public List<ClassType> getKeyTypes() {
+    public List<ClassType> keyTypes() {
         return keyTypes;
     }
 

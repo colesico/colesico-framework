@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,9 +16,7 @@
 
 package colesico.framework.assist.codegen.model;
 
-import colesico.framework.assist.StrUtils;
-import org.apache.commons.lang3.NotImplementedException;
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.assist.StringUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.*;
@@ -28,6 +26,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
+
+import static colesico.framework.assist.StringUtils.isBlank;
 
 public class MethodElement extends ParserElement {
 
@@ -54,44 +54,48 @@ public class MethodElement extends ParserElement {
         return originElement;
     }
 
-    public ClassElement getParentClass() {
+    public ClassElement parentClass() {
         return parentClass;
     }
 
-    public ExecutableType getOriginType() {
+    public ExecutableType originType() {
         return originType;
     }
 
     public TypeMirror getMemberType(Element element) {
-        return getTypeUtils().asMemberOf((DeclaredType) getOriginType(), element);
+        return typeUtils().asMemberOf((DeclaredType) originType(), element);
     }
 
-    public TypeMirror getReturnType() {
-        return getOriginType().getReturnType();
+    public TypeMirror returnType() {
+        return originType().getReturnType();
     }
 
-    public ClassType getReturnClassType() {
-        if (getReturnType().getKind() == TypeKind.DECLARED) {
-            return new ClassType(getProcessingEnv(), (DeclaredType) getReturnType());
+    public boolean isVoidReturnType() {
+        return originType().getReturnType() instanceof NoType;
+    }
+
+    public ClassType returnClassType() {
+        if (returnType().getKind() == TypeKind.DECLARED) {
+            return new ClassType(processingEnv(), (DeclaredType) returnType());
         }
         return null;
     }
 
-    public String getName() {
+    public String name() {
         return originElement.getSimpleName().toString();
     }
 
-    public String getNameWithPrefix(String prefix) {
-        if (StringUtils.isEmpty(prefix)) {
-            return getName();
+    public String nameWithPrefix(String prefix) {
+        if (isBlank(prefix)) {
+            return name();
         }
-        return StrUtils.addPrefix(prefix, getName());
+        return StringUtils.addPrefix(prefix, name());
     }
 
-    public List<ParameterElement> getParameters() {
+    public List<ParameterElement> parameters() {
         List<? extends VariableElement> params = originElement.getParameters();
 
-        List<? extends TypeMirror> paramTypes = getOriginType().getParameterTypes();
+        List<? extends TypeMirror> paramTypes = originType().getParameterTypes();
 
         List<ParameterElement> result = new ArrayList<>();
         int i = 0;
@@ -102,8 +106,8 @@ public class MethodElement extends ParserElement {
         return result;
     }
 
-    public List<ParameterElement> getParametersFiltered(Predicate<ParserElement> filter) {
-        throw new NotImplementedException("getParametersFiltered not implemented yet");
+    public List<ParameterElement> parametersFiltered(Predicate<ParserElement> filter) {
+        throw new UnsupportedOperationException("getParametersFiltered not implemented yet");
     }
 
     public boolean isConstractor() {
@@ -111,27 +115,27 @@ public class MethodElement extends ParserElement {
     }
 
     public boolean isGetter() {
-        return StringUtils.startsWith(getName(), "get") && getParameters().isEmpty()
-                && !(getReturnType() instanceof NoType);
+        return name().startsWith("get") && parameters().isEmpty()
+                && !(returnType() instanceof NoType);
     }
 
     public boolean isSetter() {
-        return StringUtils.startsWith(getName(), "set") && (getParameters().size() == 1)
-                && (getReturnType() instanceof NoType);
+        return name().startsWith("set") && (parameters().size() == 1)
+                && (returnType() instanceof NoType);
     }
 
     /**
      * Returns supper method  (if this method overrides another)
      */
-    public MethodElement getSuperMethod() {
+    public MethodElement superMethod() {
         ClassElement classElm = parentClass;
         ClassType superType;
-        while (null != (superType = classElm.getSuperClass())) {
+        while (null != (superType = classElm.superClass())) {
             ClassElement superClass = superType.asClassElement();
-            for (MethodElement superMethodElm : superClass.getDeclaredMethods()) {
+            for (MethodElement superMethodElm : superClass.declaredMethods()) {
                 ExecutableElement method = superMethodElm.unwrap();
-                if (getElementUtils().overrides(originElement, method, classElm.unwrap())) {
-                    ExecutableType methodType = (ExecutableType) getTypeUtils().asMemberOf(superType.unwrap(), method);
+                if (elementUtils().overrides(originElement, method, classElm.unwrap())) {
+                    ExecutableType methodType = (ExecutableType) typeUtils().asMemberOf(superType.unwrap(), method);
                     return new MethodElement(processingEnv, superClass, method, methodType);
                 }
             }
@@ -143,39 +147,39 @@ public class MethodElement extends ParserElement {
     /**
      * Returns declared and inherited from super classes annotations
      */
-    public <A extends Annotation> List<AnnotationAssist<A>> getAnnotationsInherited(Class<A> annClass) {
+    public <A extends Annotation> List<AnnotationAssist<A>> annotationsInherited(Class<A> annClass) {
         List<AnnotationAssist<A>> result = new ArrayList<>();
         MethodElement superMethod = this;
         do {
-            AnnotationAssist<A> ann = superMethod.getAnnotation(annClass);
+            AnnotationAssist<A> ann = superMethod.annotation(annClass);
             if (ann != null) {
                 result.add(ann);
             }
-        } while ((superMethod = superMethod.getSuperMethod()) != null);
+        } while ((superMethod = superMethod.superMethod()) != null);
         return result;
     }
 
     /**
      * Returns interface method  that is implemented by this method
      */
-    public List<MethodElement> getInterfaceMethods() {
+    public List<MethodElement> interfaceMethods() {
         List<MethodElement> result = new ArrayList<>();
         ClassElement classElement = parentClass;
 
         while (classElement != null) {
-            List<ClassType> interfaces = classElement.getInterfaces();
+            List<ClassType> interfaces = classElement.interfaces();
             for (ClassType ifaceType : interfaces) {
                 ClassElement ifaceElement = ifaceType.asClassElement();
-                for (MethodElement methodElement : ifaceElement.getDeclaredMethods()) {
+                for (MethodElement methodElement : ifaceElement.declaredMethods()) {
                     ExecutableElement method = methodElement.unwrap();
-                    if (getElementUtils().overrides(originElement, method, classElement.unwrap())) {
-                        ExecutableType methodType = (ExecutableType) getTypeUtils().asMemberOf(ifaceType.unwrap(), method);
+                    if (elementUtils().overrides(originElement, method, classElement.unwrap())) {
+                        ExecutableType methodType = (ExecutableType) typeUtils().asMemberOf(ifaceType.unwrap(), method);
                         result.add(new MethodElement(processingEnv, ifaceElement, method, methodType));
                         break;
                     }
                 }
             }
-            ClassType superClass = classElement.getSuperClass();
+            ClassType superClass = classElement.superClass();
             classElement = superClass == null ? null : superClass.asClassElement();
         }
 

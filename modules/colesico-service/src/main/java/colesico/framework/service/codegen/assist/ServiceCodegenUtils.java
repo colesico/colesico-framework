@@ -2,28 +2,28 @@ package colesico.framework.service.codegen.assist;
 
 import colesico.framework.assist.codegen.CodegenUtils;
 import colesico.framework.service.codegen.model.teleapi.*;
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.TypeName;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.TypeName;
 
 import javax.lang.model.type.TypeMirror;
 
 public final class ServiceCodegenUtils {
 
-    public static void generateTeleResultType(TeleMethodElement teleMethod, CodeBlock.Builder cb) {
-        TypeMirror returnType = teleMethod.getServiceMethod().getOriginMethod().getReturnType();
+    public static void generateTeleResultType(TeleCommandElement teleCommand, CodeBlock.Builder cb) {
+        TypeMirror returnType = teleCommand.serviceMethod().originMethod().returnType();
         CodegenUtils.generateTypePick(returnType, cb);
     }
 
-    public static void generateTeleEntryType(TeleEntryElement teleEntry, CodeBlock.Builder cb) {
+    public static void generateTeleParamType(TeleParameterElement teleParam, CodeBlock.Builder cb) {
         // Detect param type considering generics
-        TypeMirror paramType = teleEntry.getOriginElement().getOriginType();
+        TypeMirror paramType = teleParam.originVariable().originType();
         // ParamType.class or  for generics: new TypeWrapper<TheType>(){}.unwrap()
         CodegenUtils.generateTypePick(paramType, cb);
     }
 
-    public static void generateTeleBatchType(TeleBatchElement teleBatch, CodeBlock.Builder cb) {
-        TypeName batchTypeName = ClassName.bestGuess(teleBatch.getBatchClassName());
-        cb.add("$T.class", batchTypeName);
+    public static void generateCompositionType(TeleCompositionElement composition, CodeBlock.Builder cb) {
+        TypeName compositionTypeName = ClassName.bestGuess(composition.compositionClassName());
+        cb.add("$T.class", compositionTypeName);
     }
 }

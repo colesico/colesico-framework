@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,10 +17,10 @@
 package colesico.framework.ioc.internal;
 
 import colesico.framework.ioc.Ioc;
-import colesico.framework.ioc.conditional.Condition;
 import colesico.framework.ioc.ioclet.*;
 import colesico.framework.ioc.key.TypeKey;
 import colesico.framework.ioc.scope.RefreshScope;
+import colesico.framework.ioc.scope.TaskScope;
 import colesico.framework.ioc.scope.ThreadScope;
 
 /**
@@ -28,7 +28,7 @@ import colesico.framework.ioc.scope.ThreadScope;
  */
 public final class IocIoclet implements Ioclet {
 
-    private Factory<Ioc> getIOCContainerFactory() {
+    private Factory<Ioc> iocContainerFactory() {
         return new SingletonFactory<>() {
             private Ioc ioc;
 
@@ -44,9 +44,8 @@ public final class IocIoclet implements Ioclet {
         };
     }
 
-    private Factory<ThreadScope> getThreadScopeFactory() {
+    private Factory<ThreadScope> threadScopeFactory() {
         return new SingletonFactory<>() {
-
             @Override
             public ThreadScope create(Object message) {
                 return new ThreadScopeImpl();
@@ -54,7 +53,16 @@ public final class IocIoclet implements Ioclet {
         };
     }
 
-    private Factory<RefreshScope> getRefreshScopeFactory() {
+    private Factory<TaskScope> taskScopeFactory() {
+        return new SingletonFactory<>() {
+            @Override
+            public TaskScope create(Object message) {
+                return new TaskScopeImpl();
+            }
+        };
+    }
+
+    private Factory<RefreshScope> refreshScopeFactory() {
         return new SingletonFactory<>() {
             private Ioc ioc;
 
@@ -71,22 +79,26 @@ public final class IocIoclet implements Ioclet {
     }
 
     @Override
-    public String getId() {
+    public String id() {
         return IocIoclet.class.getName();
     }
 
     @Override
     public void addFactories(Catalog catalog) {
-        if (catalog.accept(new TypeKey<>(Ioc.class), null, null, false)) {
-            catalog.add(getIOCContainerFactory());
+        if (catalog.accept(new TypeKey<>(Ioc.class), null, null, null)) {
+            catalog.add(iocContainerFactory());
         }
 
-        if (catalog.accept(new TypeKey<>(ThreadScope.class), null, null, false)) {
-            catalog.add(getThreadScopeFactory());
+        if (catalog.accept(new TypeKey<>(ThreadScope.class), null, null, null)) {
+            catalog.add(threadScopeFactory());
         }
 
-        if (catalog.accept(new TypeKey<>(RefreshScope.class), null, null, false)) {
-            catalog.add(getRefreshScopeFactory());
+        if (catalog.accept(new TypeKey<>(TaskScope.class), null, null, null)) {
+            catalog.add(taskScopeFactory());
+        }
+
+        if (catalog.accept(new TypeKey<>(RefreshScope.class), null, null, null)) {
+            catalog.add(refreshScopeFactory());
         }
     }
 

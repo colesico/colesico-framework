@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,19 +27,22 @@ import colesico.framework.ioc.conditional.Substitution;
 import colesico.framework.ioc.production.Classed;
 import colesico.framework.ioc.scope.CustomScope;
 import colesico.framework.ioc.scope.Unscoped;
-import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.annotation.processing.ProcessingEnvironment;
-import javax.inject.Named;
-import javax.inject.Singleton;
+
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
+import javax.lang.model.element.Modifier;
 import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import java.util.HashMap;
 import java.util.Map;
 
+import static colesico.framework.assist.StringUtils.isBlank;
 import static colesico.framework.config.UseFileSource.*;
 
 /**
@@ -59,11 +62,11 @@ public class ConfigParser extends FrameworkAbstractParser {
             superClass = (TypeElement) ((DeclaredType) superClass.getSuperclass()).asElement();
             ConfigPrototype cpAnn = superClass.getAnnotation(ConfigPrototype.class);
             if (cpAnn != null) {
-                return ClassElement.fromElement(processingEnv, superClass);
+                return ClassElement.of(processingEnv, superClass);
             }
         } while (!superClass.getSimpleName().toString().equals("Object"));
 
-        logger.debug("Unable to determine configuration prototype for: " + config.getName());
+        logger.debug("Unable to determine configuration prototype for: " + config.name());
 
         return null;
     }
@@ -72,28 +75,28 @@ public class ConfigParser extends FrameworkAbstractParser {
 
         ClassType scoped;
 
-        AnnotationAssist<Unscoped> unscAnn = config.getAnnotation(Unscoped.class);
+        AnnotationAssist<Unscoped> unscAnn = config.annotation(Unscoped.class);
         if (unscAnn != null) {
-            scoped = new ClassType(getProcessingEnv(), (DeclaredType) CodegenUtils.classToTypeMirror(Unscoped.class, getElementUtils()));
+            scoped = new ClassType(processingEnv(), (DeclaredType) CodegenUtils.classToTypeMirror(Unscoped.class, elementUtils()));
             return new ConfigScopedElement(scoped, true);
         }
 
-        AnnotationAssist<Singleton> singAnn = config.getAnnotation(Singleton.class);
+        AnnotationAssist<Singleton> singAnn = config.annotation(Singleton.class);
         if (singAnn != null) {
-            scoped = new ClassType(getProcessingEnv(), (DeclaredType) CodegenUtils.classToTypeMirror(Singleton.class, getElementUtils()));
+            scoped = new ClassType(processingEnv(), (DeclaredType) CodegenUtils.classToTypeMirror(Singleton.class, elementUtils()));
             return new ConfigScopedElement(scoped, true);
         }
 
         // Find custom scope declaration
-        for (AnnotationType am : config.getAnnotationTypes()) {
-            AnnotationAssist<CustomScope> customScope = am.asElement().getAnnotation(CustomScope.class);
+        for (AnnotationType am : config.annotationTypes()) {
+            AnnotationAssist<CustomScope> customScope = am.asElement().annotation(CustomScope.class);
             if (customScope != null) {
-                scoped = new ClassType(getProcessingEnv(), (DeclaredType) am.unwrap());
+                scoped = new ClassType(processingEnv(), (DeclaredType) am.unwrap());
                 return new ConfigScopedElement(scoped, true);
             }
         }
 
-        scoped = new ClassType(getProcessingEnv(), (DeclaredType) CodegenUtils.classToTypeMirror(Singleton.class, getElementUtils()));
+        scoped = new ClassType(processingEnv(), (DeclaredType) CodegenUtils.classToTypeMirror(Singleton.class, elementUtils()));
         return new ConfigScopedElement(scoped, false);
     }
 
@@ -104,24 +107,24 @@ public class ConfigParser extends FrameworkAbstractParser {
         ConfigModel model;
         ClassElement target;
         if (configPrototype != null) {
-            AnnotationAssist<ConfigPrototype> prototypeAnn = configPrototype.getAnnotation(ConfigPrototype.class);
+            AnnotationAssist<ConfigPrototype> prototypeAnn = configPrototype.annotation(ConfigPrototype.class);
             model = prototypeAnn.unwrap().model();
-            TypeMirror targetMirror = prototypeAnn.getValueTypeMirror(ConfigPrototype::target);
+            TypeMirror targetMirror = prototypeAnn.valueTypeMirror(ConfigPrototype::target);
             if (CodegenUtils.isAssignable(Object.class, targetMirror, processingEnv)) {
                 target = null;
             } else {
-                target = ClassElement.fromType(processingEnv, (DeclaredType) targetMirror);
+                target = ClassElement.of(processingEnv, (DeclaredType) targetMirror);
             }
         } else {
             target = null;
             model = ConfigModel.SINGLE;
         }
 
-        AnnotationAssist<DefaultConfig> defaultAnn = config.getAnnotation(DefaultConfig.class);
+        AnnotationAssist<DefaultMessage> defaultAnn = config.annotation(DefaultMessage.class);
         boolean defaultMessage;
         if (defaultAnn != null) {
             if (!ConfigModel.MESSAGE.equals(model)) {
-                throw CodegenException.of().message("@" + DefaultConfig.class.getSimpleName() +
+                throw CodegenException.of().message("@" + DefaultMessage.class.getSimpleName() +
                         " annotation can be applied only to " + ConfigModel.MESSAGE.name() + " configuration model").build();
             }
             defaultMessage = true;
@@ -130,27 +133,27 @@ public class ConfigParser extends FrameworkAbstractParser {
         }
 
         // Classed
-        AnnotationAssist<Classed> classedAnn = config.getAnnotation(Classed.class);
+        AnnotationAssist<Classed> classedAnn = config.annotation(Classed.class);
         TypeMirror classed;
         if (classedAnn != null) {
-            classed = classedAnn.getValueTypeMirror(Classed::value);
+            classed = classedAnn.valueTypeMirror(Classed::value);
         } else {
             classed = null;
         }
 
         // Named
-        AnnotationAssist<Named> namedAnn = config.getAnnotation(Named.class);
+        AnnotationAssist<Named> namedAnn = config.annotation(Named.class);
         String named = namedAnn == null ? null : namedAnn.unwrap().value();
 
         // Condition
-        AnnotationAssist<Requires> reqAnn = config.getAnnotation(Requires.class);
+        AnnotationAssist<Requires> reqAnn = config.annotation(Requires.class);
         ClassType condition = null;
         if (reqAnn != null) {
-            condition = new ClassType(getProcessingEnv(), (DeclaredType) reqAnn.getValueTypeMirror(a -> a.value()));
+            condition = new ClassType(processingEnv(), (DeclaredType) reqAnn.valueTypeMirror(a -> a.value()));
         }
 
         // Substitution
-        AnnotationAssist<Substitute> subsAnn = config.getAnnotation(Substitute.class);
+        AnnotationAssist<Substitute> subsAnn = config.annotation(Substitute.class);
         Substitution substitution = null;
         if (subsAnn != null) {
             substitution = subsAnn.unwrap().value();
@@ -162,17 +165,17 @@ public class ConfigParser extends FrameworkAbstractParser {
         ConfigElement configElement = new ConfigElement(config, configPrototype, condition, substitution, model, scope, target, defaultMessage, classed, named);
 
         // Config source
-        AnnotationAssist<UseSource> useSourceAnn = config.getAnnotation(UseSource.class);
-        AnnotationAssist<UseFileSource> useFileSourceAnn = config.getAnnotation(UseFileSource.class);
+        AnnotationAssist<UseSource> useSourceAnn = config.annotation(UseSource.class);
+        AnnotationAssist<UseFileSource> useFileSourceAnn = config.annotation(UseFileSource.class);
         ConfigSourceElement sourceElm = null;
         if (useSourceAnn != null || useFileSourceAnn != null) {
             TypeMirror sourceType;
             boolean bindAll;
             if (useSourceAnn != null) {
-                sourceType = useSourceAnn.getValueTypeMirror(UseSource::type);
+                sourceType = useSourceAnn.valueTypeMirror(UseSource::type);
                 bindAll = useSourceAnn.unwrap().bindAll();
             } else {
-                sourceType = useFileSourceAnn.getValueTypeMirror(UseFileSource::type);
+                sourceType = useFileSourceAnn.valueTypeMirror(UseFileSource::type);
                 bindAll = useFileSourceAnn.unwrap().bindAll();
             }
             ClassType sourceClassType = new ClassType(processingEnv, (DeclaredType) sourceType);
@@ -188,25 +191,28 @@ public class ConfigParser extends FrameworkAbstractParser {
     private Map<String, String> parseSourceOptions(ClassElement configImpl) {
         Map<String, String> result = new HashMap<>();
 
-        AnnotationAssist<UseFileSource> fileSourceAnn = configImpl.getAnnotation(UseFileSource.class);
+        AnnotationAssist<UseFileSource> fileSourceAnn = configImpl.annotation(UseFileSource.class);
         if (fileSourceAnn != null) {
-            if (StringUtils.isNotBlank(fileSourceAnn.unwrap().file())) {
+            if (!isBlank(fileSourceAnn.unwrap().file())) {
                 result.put(FILE_OPTION, fileSourceAnn.unwrap().file());
             }
-            if (StringUtils.isNotBlank(fileSourceAnn.unwrap().directory())) {
+            if (!isBlank(fileSourceAnn.unwrap().directory())) {
                 result.put(DIRECTORY_OPTION, fileSourceAnn.unwrap().directory());
             }
-            if (StringUtils.isNotBlank(fileSourceAnn.unwrap().classpath())) {
+            if (!isBlank(fileSourceAnn.unwrap().classpath())) {
                 result.put(CLASSPATH_OPTION, fileSourceAnn.unwrap().classpath());
             }
-            if (StringUtils.isNotBlank(fileSourceAnn.unwrap().prefix())) {
+            if (!isBlank(fileSourceAnn.unwrap().prefix())) {
                 result.put(PREFIX_OPTION, fileSourceAnn.unwrap().prefix());
+            }
+            if (fileSourceAnn.unwrap().optional()) {
+                result.put(OPTIONAL_OPTION, "true");
             }
         }
 
-        AnnotationAssist<SourceOptions> sourceOptionsAnn = configImpl.getAnnotation(SourceOptions.class);
+        AnnotationAssist<SourceOptions> sourceOptionsAnn = configImpl.annotation(SourceOptions.class);
         if (sourceOptionsAnn == null) {
-            AnnotationAssist<SourceOption> sourceOptAnn = configImpl.getAnnotation(SourceOption.class);
+            AnnotationAssist<SourceOption> sourceOptAnn = configImpl.annotation(SourceOption.class);
             if (sourceOptAnn != null) {
                 result.put(sourceOptAnn.unwrap().name(), sourceOptAnn.unwrap().value());
             }
@@ -220,11 +226,12 @@ public class ConfigParser extends FrameworkAbstractParser {
     }
 
     private ConfigSourceElement parseSourceValues(ClassElement configImplementation, ConfigSourceElement confSourceElm) {
-        for (FieldElement me : configImplementation.getFields()) {
-            AnnotationAssist<FromSource> fromSrcAnn = me.getAnnotation(FromSource.class);
-            AnnotationAssist<NotFromSource> notFromSrcAnn = me.getAnnotation(NotFromSource.class);
+        var fields = configImplementation.fieldsFiltered(f -> !f.unwrap().getModifiers().contains(Modifier.STATIC));
+        for (FieldElement me : fields) {
+            AnnotationAssist<FromSource> fromSrcAnn = me.annotation(FromSource.class);
+            AnnotationAssist<NotFromSource> notFromSrcAnn = me.annotation(NotFromSource.class);
             if (fromSrcAnn != null && notFromSrcAnn != null) {
-                throw CodegenException.of().message("Simultaneous usage of @FromSource ana @NotFromSource").element(confSourceElm.getSourceType().asClassElement()).build();
+                throw CodegenException.of().message("Simultaneous usage of @FromSource ana @NotFromSource").element(confSourceElm.sourceType().asClassElement()).build();
             }
             if ((fromSrcAnn != null) || (confSourceElm.isBindAll() && (notFromSrcAnn == null))) {
                 confSourceElm.addSourceValue(new SourceValueElement(me));
@@ -235,7 +242,7 @@ public class ConfigParser extends FrameworkAbstractParser {
 
     public ConfigElement parse(ClassElement configImplElement) {
         ConfigElement configElement = parseConfigElement(configImplElement);
-        logger.debug("Configuration " + configElement.getOriginClass().getName() + " has been parsed");
+        logger.debug("Configuration " + configElement.originClass().name() + " has been parsed");
         return configElement;
     }
 

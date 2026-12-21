@@ -1,13 +1,17 @@
 package colesico.framework.telehttp.internal;
 
 import colesico.framework.http.HttpFile;
+import colesico.framework.ioc.conditional.Substitution;
 import colesico.framework.ioc.production.Classed;
-import colesico.framework.telehttp.HttpTeleReader;
-import colesico.framework.telehttp.reader.*;
+import colesico.framework.profile.Profile;
+import colesico.framework.telehttp.HttpReader;
+import colesico.framework.telehttp.reader.ProfileReader;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
 
-import javax.inject.Singleton;
+import colesico.framework.telehttp.reader.*;
+import jakarta.inject.Singleton;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -31,153 +35,151 @@ import java.util.OptionalLong;
 @Produce(LocalDateReader.class)
 @Produce(LocalTimeReader.class)
 @Produce(LocalDateTimeReader.class)
-@Produce(PrincipalReader.class)
-@Produce(ProfileReader.class)
+@Produce(value = ProfileReader.class, substitute = Substitution.STUB)
 @Produce(HttpFileReader.class)
 public class ReadersProducer {
 
     @Singleton
-    @Classed(Boolean.class)
-    public HttpTeleReader getBooleanReader(BooleanReader impl) {
-        return impl;
-    }
-
-    @Singleton
-    @Classed(boolean.class)
-    public HttpTeleReader getBoolReader(BooleanReader impl) {
-        return impl;
-    }
-
-    @Singleton
     @Classed(String.class)
-    public HttpTeleReader getStringReader(StringReader impl) {
+    public HttpReader stringReader(StringReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Character.class)
-    public HttpTeleReader getCharacterReader(CharacterReader impl) {
+    public HttpReader characterReader(CharacterReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(char.class)
-    public HttpTeleReader getCharReader(CharacterReader impl) {
+    public HttpReader charReader(CharacterReader impl) {
         return impl;
     }
 
+    @Singleton
+    @Classed(Boolean.class)
+    public HttpReader booleanReader(BooleanReader impl) {
+        return impl;
+    }
+
+    @Singleton
+    @Classed(boolean.class)
+    public HttpReader boolReader(BooleanReader impl) {
+        return impl;
+    }
 
     @Singleton
     @Classed(Byte.class)
-    public HttpTeleReader getByteReader(ByteReader impl) {
+    public HttpReader byteReader(ByteReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(byte.class)
-    public HttpTeleReader getBtReader(ByteReader impl) {
+    public HttpReader btReader(ByteReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Short.class)
-    public HttpTeleReader getShortReader(ShortReader impl) {
+    public HttpReader shortReader(ShortReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(short.class)
-    public HttpTeleReader getShtReader(ShortReader impl) {
+    public HttpReader shtReader(ShortReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Integer.class)
-    public HttpTeleReader getIntegerReader(IntegerReader impl) {
+    public HttpReader integerReader(IntegerReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(int.class)
-    public HttpTeleReader getIntReader(IntegerReader impl) {
+    public HttpReader intReader(IntegerReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(OptionalInt.class)
-    public HttpTeleReader getOptionalIntReader(OptionalIntReader impl) {
+    public HttpReader optionalIntReader(OptionalIntReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Long.class)
-    public HttpTeleReader getLongReader(LongReader impl) {
+    public HttpReader longReader(LongReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(long.class)
-    public HttpTeleReader getLngReader(LongReader impl) {
+    public HttpReader lngReader(LongReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(OptionalLong.class)
-    public HttpTeleReader getOptionalLongReader(OptionalLongReader impl) {
+    public HttpReader optionalLongReader(OptionalLongReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Float.class)
-    public HttpTeleReader getFloatReader(FloatReader impl) {
+    public HttpReader floatReader(FloatReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(float.class)
-    public HttpTeleReader getFltReader(FloatReader impl) {
+    public HttpReader fltReader(FloatReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Double.class)
-    public HttpTeleReader getDoubleReader(DoubleReader impl) {
+    public HttpReader doubleReader(DoubleReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(double.class)
-    public HttpTeleReader getDblReader(DoubleReader impl) {
+    public HttpReader dblReader(DoubleReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Date.class)
-    public HttpTeleReader getDateReader(DateReader impl) {
+    public HttpReader dateReader(DateReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(LocalDate.class)
-    public HttpTeleReader getLocalDateReader(LocalDateReader impl) {
+    public HttpReader localDateReader(LocalDateReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(LocalTime.class)
-    public HttpTeleReader getLocalTimeReader(LocalTimeReader impl) {
+    public HttpReader localTimeReader(LocalTimeReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(LocalDateTime.class)
-    public HttpTeleReader getLocalDateTimeReader(LocalDateTimeReader impl) {
+    public HttpReader localDateTimeReader(LocalDateTimeReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(HttpFile.class)
-    public HttpTeleReader getHttpFileReader(HttpFileReader impl) {
+    public HttpReader httpFileReader(HttpFileReader impl) {
         return impl;
     }
 

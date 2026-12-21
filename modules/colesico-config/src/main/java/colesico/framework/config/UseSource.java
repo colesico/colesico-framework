@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +15,8 @@
  */
 
 package colesico.framework.config;
+
+import colesico.framework.config.internal.ConfigProducer;
 
 import java.lang.annotation.*;
 
@@ -40,7 +42,7 @@ public @interface UseSource {
 
     /**
      * Config source type. PropertiesSource supported out-of the-box.
-     *
+     * Default source specified in IoC producer {@link ConfigProducer#defaultConfigSource(PropertiesSource)}
      * @see PropertiesSource
      */
     Class<? extends ConfigSource> type() default ConfigSource.class;

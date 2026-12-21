@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,35 +18,28 @@ package colesico.framework.security.internal;
 
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import colesico.framework.security.*;
-import colesico.framework.security.teleapi.PrincipalSerializer;
+import colesico.framework.security.Identity;
+import colesico.framework.security.IdentityContext;
+import colesico.framework.security.SecurityManager;
+import colesico.framework.security.authentication.*;
+import colesico.framework.security.authorization.RequireIdentityAudit;
 
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
 
 @Producer
-@Produce(DefaultSecurityKit.class)
-@Produce(PrincipalSerializerImpl.class)
-@Produce(RequirePrincipalAudit.class)
+@Produce(value = SecurityManagerImpl.class, keyType = SecurityManager.class, scoped = Singleton.class)
+@Produce(value = IdentityContextImpl.class, keyType = IdentityContext.class, scoped = Singleton.class)
+@Produce(value = AuthenticationContextImpl.class, keyType = AuthenticationContext.class, scoped = Singleton.class)
+@Produce(value = AuthenticationInterceptorImpl.class, keyType = AuthenticationInterceptor.class)
+@Produce(RequireIdentityAudit.class)
+@Produce(AuthenticationFactory.class)
 public class SecurityProducer {
 
     /**
-     * Default security kit producer
+     * Current identity producer
      */
-    @Singleton
-    public SecurityKit getSecurityKit(DefaultSecurityKit impl) {
-        return impl;
-    }
-
-    /**
-     * Current principal producer
-     */
-    public Principal getPrincipal(SecurityKit kit) {
-        return kit.getPrincipal();
-    }
-
-    @Singleton
-    public PrincipalSerializer getPrincipalSerializer(PrincipalSerializerImpl impl) {
-        return impl;
+    public Identity identity(IdentityContext context) {
+        return context.identity().orElse(null);
     }
 
 }

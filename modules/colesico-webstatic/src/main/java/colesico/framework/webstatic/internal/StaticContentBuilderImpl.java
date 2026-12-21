@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,36 +16,36 @@
 
 package colesico.framework.webstatic.internal;
 
+import colesico.framework.assist.StringUtils;
 import colesico.framework.http.HttpContext;
 import colesico.framework.ioc.message.InjectionPoint;
-import colesico.framework.ioc.message.Message;
+import colesico.framework.ioc.message.IocMessage;
 import colesico.framework.ioc.scope.Unscoped;
-import colesico.framework.resource.ResourceKit;
-import colesico.framework.webstatic.StaticContent;
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.resource.ResourceResolver;
+import colesico.framework.webstatic.StaticResource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.inject.Provider;
+import jakarta.inject.Provider;
 
 @Unscoped
-public class StaticContentBuilderImpl implements StaticContent.Builder {
+public class StaticContentBuilderImpl implements StaticResource.Builder {
 
-    protected Logger log = LoggerFactory.getLogger(StaticContent.Builder.class.getCanonicalName());
+    protected Logger log = LoggerFactory.getLogger(StaticResource.Builder.class.getCanonicalName());
     protected final Provider<HttpContext> httpContextProv;
-    protected final ResourceKit resourceKit;
+    protected final ResourceResolver resourceResolver;
     protected String resourcesRoot;
 
     public StaticContentBuilderImpl(
-            @Message InjectionPoint injectionPoint,
+            @IocMessage InjectionPoint injectionPoint,
             Provider<HttpContext> httpContextProv,
-            ResourceKit resourceKit) {
+            ResourceResolver resourceResolver) {
 
         this.httpContextProv = httpContextProv;
-        this.resourceKit = resourceKit;
+        this.resourceResolver = resourceResolver;
 
         if (injectionPoint != null) {
-            String moduleName = injectionPoint.getTargetClass().getModule().getName();
+            String moduleName = injectionPoint.targetClass().getModule().getName();
             if (moduleName != null) {
                 String contentRootPkg = moduleName.replace('.', '/') + "/" + DEFAULT_RESOURCES_DIR;
                 this.resourcesRoot = contentRootPkg;
@@ -63,10 +63,10 @@ public class StaticContentBuilderImpl implements StaticContent.Builder {
     }
 
     @Override
-    public StaticContent build() {
+    public StaticResource build() {
         if (StringUtils.isBlank(resourcesRoot)) {
             throw new RuntimeException("Undefined resources root");
         }
-        return new StaticContentImpl(httpContextProv, resourceKit, resourcesRoot);
+        return new StaticResourceImpl(httpContextProv, resourceResolver, resourcesRoot);
     }
 }

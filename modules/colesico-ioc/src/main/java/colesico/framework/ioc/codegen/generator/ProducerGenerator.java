@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,42 +16,29 @@
 
 package colesico.framework.ioc.codegen.generator;
 
+import colesico.framework.assist.StringUtils;
 import colesico.framework.assist.codegen.CodegenUtils;
+import colesico.framework.assist.codegen.FrameworkAbstractGenerator;
 import colesico.framework.ioc.conditional.Requires;
 import colesico.framework.ioc.conditional.Substitute;
 import colesico.framework.ioc.conditional.Substitution;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import com.squareup.javapoet.*;
-import org.apache.commons.lang3.StringUtils;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import com.palantir.javapoet.*;
 
-import javax.annotation.processing.Filer;
-import javax.annotation.processing.Messager;
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Element;
 import javax.lang.model.element.Modifier;
-import javax.lang.model.util.Elements;
-import javax.lang.model.util.Types;
 import javax.tools.FileObject;
 import javax.tools.StandardLocation;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ProducerGenerator {
+public class ProducerGenerator extends FrameworkAbstractGenerator {
 
     public static final String PRODUCER_CLASS_NAME_SUFFIX = "Producer";
 
-    private static final Logger logger = LoggerFactory.getLogger(ProducerGenerator.class);
-
     protected final Class<?> masterGeneratorClass;
-
-    protected final ProcessingEnvironment processingEnv;
-    protected final Elements elementUtils;
-    protected final Types typeUtils;
-    protected final Messager messager;
-    protected final Filer filer;
 
     protected final String producerPackageName;
     protected final String producerClassSimpleName;
@@ -63,34 +50,32 @@ public class ProducerGenerator {
     protected final List<FieldSpec.Builder> producerFields = new ArrayList<>();
 
     public ProducerGenerator(String producerPackageName, String producerClassSimpleName, Class<?> masterGeneratorClass, ProcessingEnvironment processingEnv) {
+        super(processingEnv);
+
         logger.debug("Creating IoC producer generator: " + producerPackageName + "." + producerClassSimpleName);
+
         this.masterGeneratorClass = masterGeneratorClass;
-        this.processingEnv = processingEnv;
-        elementUtils = processingEnv.getElementUtils();
-        typeUtils = processingEnv.getTypeUtils();
-        messager = processingEnv.getMessager();
-        filer = processingEnv.getFiler();
 
         this.producerPackageName = producerPackageName;
         if (!producerClassSimpleName.endsWith(PRODUCER_CLASS_NAME_SUFFIX)) {
-            producerClassSimpleName = producerClassSimpleName + "Producer";
+            producerClassSimpleName = producerClassSimpleName + PRODUCER_CLASS_NAME_SUFFIX;
         }
         this.producerClassSimpleName = producerClassSimpleName;
         this.producerClassName = this.producerPackageName + '.' + this.producerClassSimpleName;
         this.producerClassFilePath = "/" + StringUtils.replace(producerClassName, ".", "/") + ".java";
     }
 
-    public String getProducerClassName() {
+    public String producerClassName() {
         return producerClassName;
     }
 
-    public String getProducerClassFilePath() {
+    public String producerClassFilePath() {
         return producerClassFilePath;
     }
 
     public boolean isProducerExists() {
         try {
-            FileObject producerFile = filer.getResource(StandardLocation.SOURCE_OUTPUT, producerPackageName, producerClassSimpleName + ".java");
+            FileObject producerFile = filer().getResource(StandardLocation.SOURCE_OUTPUT, producerPackageName, producerClassSimpleName + ".java");
             producerFile.openInputStream();
             return true;
         } catch (Exception e) {
@@ -119,7 +104,7 @@ public class ProducerGenerator {
 
     public AnnotationSpec.Builder addProduceAnnotation(TypeName value) {
         AnnotationSpec.Builder produceAnn = AnnotationSpec.builder(Produce.class);
-        produceAnn.addMember("value", "$T.class", value);
+        produceAnn.addMember(Produce.VALUE_METHOD, "$T.class", value);
         producerAnnotations.add(produceAnn);
         return produceAnn;
     }

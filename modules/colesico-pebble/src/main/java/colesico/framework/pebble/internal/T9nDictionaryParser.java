@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,6 +16,7 @@
 
 package colesico.framework.pebble.internal;
 
+import colesico.framework.assist.StringUtils;
 import colesico.framework.translation.TranslationKit;
 import io.pebbletemplates.pebble.error.ParserException;
 import io.pebbletemplates.pebble.lexer.Token;
@@ -23,25 +24,24 @@ import io.pebbletemplates.pebble.lexer.TokenStream;
 import io.pebbletemplates.pebble.node.RenderableNode;
 import io.pebbletemplates.pebble.parser.Parser;
 import io.pebbletemplates.pebble.tokenParser.TokenParser;
-import org.apache.commons.lang3.StringUtils;
 
 /**
  * Translation dictionary loader.
  * <p>
- * Loads dictionary to template scoped variable.
+ * Loads dictionary to  template scoped variable.
  * Loaded dictionary my be used by t9n filter.
  *
  * Usage examples:
  * <p>
- * {% t9nDictionary "dictionary/base/path" %} - loads dictionary to 'messages' variable
- * {% t9nDictionary "dictionary/base/path" "myName" %} - loads dictionary to 'myName' variable
+ * {% t9nDictionary "dictionary/base/path" %} - loads dictionary to  't9n' variable
+ * {% t9nDictionary "dictionary/base/path" "myName" %} - loads dictionary to  'myName' variable
  *
  * @see T9nFilter
  * @author Vladlen Larionov
  */
 public final class T9nDictionaryParser implements TokenParser {
 
-    public static final String DEFAULT_DICT_NAME = "messages";
+    public static final String DEFAULT_DICT_NAME = "t9n";
 
     private final TranslationKit translationKit;
 
@@ -90,7 +90,7 @@ public final class T9nDictionaryParser implements TokenParser {
             dictName = DEFAULT_DICT_NAME;
         }
 
-        // expect to see "%}"
+        // expect to  see "%}"
         stream.expect(Token.Type.EXECUTE_END);
         return new T9nDictionaryNode(lineNumber, translationKit, dictName, basePath);
     }

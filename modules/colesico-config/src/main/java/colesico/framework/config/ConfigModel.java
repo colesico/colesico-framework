@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,7 +17,7 @@
 package colesico.framework.config;
 
 
-import colesico.framework.ioc.message.Message;
+import colesico.framework.ioc.message.IocMessage;
 import colesico.framework.ioc.production.Classed;
 import colesico.framework.ioc.production.Polysupplier;
 
@@ -45,19 +45,19 @@ public enum ConfigModel {
      *
      * @see ConfigPrototype
      * @see Polysupplier
-     * @see javax.inject.Named
+     * @see jakarta.inject.Named
      * @see Classed
      */
     POLYVARIANT,
 
     /**
-     * Configuration of tis model is not used directly via injection.
+     * Configuration of this model is not used directly via injection.
      * To get this configuration the bean should receive configuration instance via IOC Message.
      * The client can inject that  bean by specifying the @Classed qualifier with the configuration implementation class
      *
      * @see Classed
-     * @see Message
-     * @see DefaultConfig
+     * @see IocMessage
+     * @see DefaultMessage
      */
     MESSAGE
 }

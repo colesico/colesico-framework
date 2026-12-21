@@ -1,9 +1,8 @@
 package colesico.framework.service.codegen.model.teleapi;
 
-import colesico.framework.assist.StrUtils;
-import colesico.framework.service.codegen.model.teleapi.TeleFacadeElement;
+import colesico.framework.assist.StringUtils;
+import com.palantir.javapoet.CodeBlock;
 import colesico.framework.teleapi.TeleScheme;
-import com.squareup.javapoet.CodeBlock;
 
 /**
  * Tele-scheme element
@@ -15,7 +14,7 @@ public class TeleSchemeElement<S> {
     /**
      * Tele-facade for which the scheme is being built
      */
-    private final TeleFacadeElement parentTeleFacade;
+    private final TeleServiceElement parentTeleService;
 
     /**
      * Scheme implementation type
@@ -34,8 +33,8 @@ public class TeleSchemeElement<S> {
      */
     private CodeBlock buildMethodBody;
 
-    public TeleSchemeElement(TeleFacadeElement parentTeleFacade, Class<S> schemeType, Class<? extends TeleScheme<S>> baseClass) {
-        this.parentTeleFacade = parentTeleFacade;
+    public TeleSchemeElement(TeleServiceElement parentTeleService, Class<S> schemeType, Class<? extends TeleScheme<S>> baseClass) {
+        this.parentTeleService = parentTeleService;
         this.schemeType = schemeType;
         this.baseClass = baseClass;
     }
@@ -43,25 +42,25 @@ public class TeleSchemeElement<S> {
     /**
      * Returns tele-scheme implementation class simple name
      */
-    public String getTeleSchemeClassSimpleName() {
-        String originClassName = parentTeleFacade.getParentService().getOriginClass().getSimpleName();
-        String schemeTypeSuffix = StrUtils.firstCharToUpperCase(schemeType.getSimpleName());
+    public String teleSchemeClassSimpleName() {
+        String originClassName = parentTeleService.parentService().originClass().simpleName();
+        String schemeTypeSuffix = StringUtils.firstCharToUpperCase(schemeType.getSimpleName());
         return originClassName + schemeTypeSuffix+TeleScheme.SCHEME_IMPL_SUFFIX;
     }
 
-    public TeleFacadeElement getParentTeleFacade() {
-        return parentTeleFacade;
+    public TeleServiceElement parentTeleService() {
+        return parentTeleService;
     }
 
-    public Class<S> getSchemeType() {
+    public Class<S> schemeType() {
         return schemeType;
     }
 
-    public Class<? extends TeleScheme<S>> getBaseClass() {
+    public Class<? extends TeleScheme<S>> baseClass() {
         return baseClass;
     }
 
-    public CodeBlock getBuildMethodBody() {
+    public CodeBlock buildMethodBody() {
         return buildMethodBody;
     }
 

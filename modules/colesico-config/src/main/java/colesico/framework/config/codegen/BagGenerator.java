@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,14 +16,13 @@
 
 package colesico.framework.config.codegen;
 
-import colesico.framework.assist.StrUtils;
+import colesico.framework.assist.StringUtils;
 import colesico.framework.assist.codegen.CodegenUtils;
 import colesico.framework.assist.codegen.FrameworkAbstractGenerator;
-import colesico.framework.introspection.Introspect;
-import com.squareup.javapoet.FieldSpec;
-import com.squareup.javapoet.MethodSpec;
-import com.squareup.javapoet.TypeName;
-import com.squareup.javapoet.TypeSpec;
+import com.palantir.javapoet.FieldSpec;
+import com.palantir.javapoet.MethodSpec;
+import com.palantir.javapoet.TypeName;
+import com.palantir.javapoet.TypeSpec;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Modifier;
@@ -40,21 +39,21 @@ public class BagGenerator extends FrameworkAbstractGenerator {
     }
 
     private void generateBagProperties(TypeSpec.Builder bagBuilder, ConfigElement confElement) {
-        for (SourceValueElement sve : confElement.getSource().getSourceValues()) {
+        for (SourceValueElement sve : confElement.source().sourceValues()) {
 
-            String fieldName = sve.getOriginField().getName();
-            TypeName fieldTypeName = TypeName.get(sve.getOriginField().getOriginType());
+            String fieldName = sve.originField().name();
+            TypeName fieldTypeName = TypeName.get(sve.originField().originType());
             FieldSpec.Builder fb = FieldSpec.builder(fieldTypeName, fieldName, Modifier.PRIVATE);
             bagBuilder.addField(fb.build());
 
-            MethodSpec.Builder sb = MethodSpec.methodBuilder("set" + StrUtils.firstCharToUpperCase(fieldName));
+            MethodSpec.Builder sb = MethodSpec.methodBuilder("set" + StringUtils.firstCharToUpperCase(fieldName));
             sb.addModifiers(Modifier.PUBLIC);
             sb.returns(TypeName.VOID);
             sb.addParameter(fieldTypeName, fieldName);
             sb.addStatement("this.$N = $N", fieldName, fieldName);
             bagBuilder.addMethod(sb.build());
 
-            MethodSpec.Builder gb = MethodSpec.methodBuilder("get" + StrUtils.firstCharToUpperCase(fieldName));
+            MethodSpec.Builder gb = MethodSpec.methodBuilder("get" + StringUtils.firstCharToUpperCase(fieldName));
             gb.addModifiers(Modifier.PUBLIC);
             gb.returns(fieldTypeName);
             gb.addStatement("return this.$N", fieldName);
@@ -69,13 +68,12 @@ public class BagGenerator extends FrameworkAbstractGenerator {
     }
 
     public void generateConfigBag(ConfigElement confElement) {
-        String classSimpleName = confElement.getSource().getBagClassSimpleName();
-        String packageName = confElement.getOriginClass().getPackageName();
+        String classSimpleName = confElement.source().bagClassSimpleName();
+        String packageName = confElement.originClass().packageName();
 
         TypeSpec.Builder bagBuilder = TypeSpec.classBuilder(classSimpleName);
 
         bagBuilder.addAnnotation(CodegenUtils.generateGenstamp(BagGenerator.class.getName(), null, null));
-        bagBuilder.addAnnotation(Introspect.class);
 
         bagBuilder.addModifiers(Modifier.PUBLIC);
 
@@ -83,13 +81,13 @@ public class BagGenerator extends FrameworkAbstractGenerator {
         generateBagProperties(bagBuilder, confElement);
 
         final TypeSpec typeSpec = bagBuilder.build();
-        CodegenUtils.createJavaFile(processingEnv, typeSpec, packageName, confElement.getOriginClass().unwrap());
+        CodegenUtils.createJavaFile(processingEnv, typeSpec, packageName, confElement.originClass().unwrap());
     }
 
     public void generate(List<ConfigElement> configElements) {
         for (ConfigElement confElement : configElements) {
             logger.debug("Generate config bag for: " + confElement.toString());
-            if (confElement.getSource() != null) {
+            if (confElement.source() != null) {
                 generateConfigBag(confElement);
             }
         }

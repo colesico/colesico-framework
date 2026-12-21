@@ -1,22 +1,30 @@
 package colesico.framework.telehttp.origin;
 
-import colesico.framework.http.HttpContext;
-import colesico.framework.telehttp.Origin;
+import colesico.framework.http.HttpRequest;
 
-import javax.inject.Provider;
-import javax.inject.Singleton;
+import jakarta.inject.Provider;
+import jakarta.inject.Singleton;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
 
 @Singleton
 public class PostOrigin implements Origin {
 
-    private final Provider<HttpContext> httpContextProv;
+    protected final Provider<HttpRequest> httpRequest;
 
-    public PostOrigin(Provider<HttpContext> httpContextProv) {
-        this.httpContextProv = httpContextProv;
+    public PostOrigin(Provider<HttpRequest> httpRequest) {
+        this.httpRequest = httpRequest;
     }
 
     @Override
-    public String getString(String name) {
-        return httpContextProv.get().getRequest().getPostParameters().get(name);
+    public Collection<String> getStrings(String name) {
+        List<String> result = new ArrayList<>();
+        var headers = httpRequest.get().formData().getAll(name);
+        if (headers != null) {
+            headers.iterator().forEachRemaining(result::add);
+        }
+        return result;
     }
 }

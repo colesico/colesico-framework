@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,23 +16,24 @@
 
 package colesico.framework.jdbi.internal;
 
-import colesico.framework.ioc.conditional.Requires;
-import colesico.framework.ioc.message.Message;
+import colesico.framework.ioc.message.IocMessage;
 import colesico.framework.ioc.production.Classed;
+import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
 import colesico.framework.ioc.scope.Unscoped;
-import colesico.framework.jdbi.DefaultJdbiConfig;
-import colesico.framework.jdbi.JdbiConditions;
 import colesico.framework.jdbi.JdbiConfigPrototype;
-import colesico.framework.jdbi.JdbiTransactionalShell;
-import colesico.framework.transaction.TransactionalShell;
+import colesico.framework.jdbi.JdbiTransactionManager;
+import colesico.framework.transaction.TransactionManager;
+import jakarta.inject.Named;
 import org.jdbi.v3.core.Handle;
 import org.jdbi.v3.core.Jdbi;
 
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
+
 import java.sql.Connection;
 
 @Producer
+@Produce(JdbiTransactionManager.class)
 public class JdbiProducer {
 
     /**
@@ -41,39 +42,36 @@ public class JdbiProducer {
      */
     @Unscoped
     @Classed(JdbiConfigPrototype.class)
-    public Jdbi jdbiFactory(@Message JdbiConfigPrototype config) {
-        final Jdbi jdbi = Jdbi.create(config.getDataSource());
-        jdbi.installPlugins();
-        if (config.getOptions() != null) {
-            config.getOptions().forEach(o -> o.applyOptions(jdbi), null);
-        }
+    public Jdbi jdbiFactory(@IocMessage JdbiConfigPrototype config) {
+        final Jdbi jdbi = Jdbi.create(config.dataSource());
+        config.configure(jdbi);
         return jdbi;
     }
 
     /**
-     * Produce default handle providing from transactional shell
+     * Default Transaction Manager producing
      */
-    @Unscoped
-    public Handle getHandle(TransactionalShell txShell) {
-        return ((JdbiTransactionalShell) txShell).getHandle();
-    }
-
-    /**
-     * Default transactional shell producing
-     */
-    @Requires(JdbiConditions.DefaultTransactionalShell.class)
     @Singleton
-    public TransactionalShell getDefaultTransactionalShell(@Classed(DefaultJdbiConfig.class) Jdbi jdbi) {
-        return new JdbiTransactionalShell(jdbi);
+    @Named(JdbiTransactionManager.NAME)
+    public TransactionManager jdbiTransactionManager(JdbiTransactionManager jdbiTxManager) {
+        return jdbiTxManager;
     }
 
     /**
-     * Produce connection from jdbc tx shell as default connection
+     * Produce default handle providing from transaction manager
      */
-    @Requires(JdbiConditions.DefaultConnection.class)
     @Unscoped
-    public Connection getDefaultConnection(TransactionalShell txShell) {
-        return ((JdbiTransactionalShell) txShell).getHandle().getConnection();
+    public Handle defaultHandle(JdbiTransactionManager jdbiTxManager) {
+        return jdbiTxManager.handle();
     }
 
+    /**
+     * Default connection producing
+     * Produce connection from jdbc tx manager as default connection
+     */
+    @Unscoped
+    @Named(JdbiTransactionManager.NAME)
+    public Connection jdbiConnection(JdbiTransactionManager jdbiTxManager) {
+        return jdbiTxManager.handle().getConnection();
+    }
 }

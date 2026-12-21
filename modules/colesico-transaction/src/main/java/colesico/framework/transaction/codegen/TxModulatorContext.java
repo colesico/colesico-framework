@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,15 +21,15 @@ import java.util.Map;
 
 public class TxModulatorContext {
 
-    private Map<String, Integer> shellsIdx = new HashMap<>();
+    private Map<String, Integer> txManagersIdx = new HashMap<>();
 
     private int idxCounter = 0;
 
-    public Integer getShellIndex(String named) {
-        Integer idx = shellsIdx.get(named);
+    public Integer txManagerIndex(String named) {
+        Integer idx = txManagersIdx.get(named);
         if (idx == null) {
             idx = idxCounter++;
-            shellsIdx.put(named, idx);
+            txManagersIdx.put(named, idx);
         }
 
         return idx;

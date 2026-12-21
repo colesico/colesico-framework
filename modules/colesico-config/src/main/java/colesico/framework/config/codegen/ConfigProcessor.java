@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,7 +20,6 @@ import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.FrameworkAbstractProcessor;
 import colesico.framework.assist.codegen.model.ClassElement;
 import colesico.framework.config.Config;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.element.Element;
@@ -31,6 +30,8 @@ import java.lang.annotation.Annotation;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
 
 /**
  * @author Vladlen Larionov
@@ -46,7 +47,7 @@ public class ConfigProcessor extends FrameworkAbstractProcessor {
     }
 
     @Override
-    protected Class<? extends Annotation>[] getSupportedAnnotations() {
+    protected Class<? extends Annotation>[] supportedAnnotations() {
         return new Class[]{Config.class};
     }
 
@@ -69,8 +70,8 @@ public class ConfigProcessor extends FrameworkAbstractProcessor {
             TypeElement configClassElement;
             try {
                 configClassElement = (TypeElement) elm;
-                ClassElement classElement = ClassElement.fromElement(processingEnv, configClassElement);
-                logger.debug("Processing configuration: " + classElement.getName());
+                ClassElement classElement = ClassElement.of(processingEnv, configClassElement);
+                logger.debug("Processing configuration: " + classElement.name());
                 ConfigElement ce = configParser.parse(classElement);
                 configElements.add(ce);
             } catch (CodegenException ce) {
@@ -78,7 +79,7 @@ public class ConfigProcessor extends FrameworkAbstractProcessor {
                 logger.debug(message);
                 ce.print(processingEnv, elm);
             } catch (Exception e) {
-                String msg = ExceptionUtils.getRootCauseMessage(e);
+                String msg = getRootCauseMessage(e);
                 processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, msg);
                 if (logger.isDebugEnabled()) {
                     e.printStackTrace();
@@ -93,7 +94,7 @@ public class ConfigProcessor extends FrameworkAbstractProcessor {
                 iocGenerator.generate(configElements);
             } catch (Exception e){
                 e.printStackTrace();
-                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, ExceptionUtils.getRootCauseMessage(e));
+                processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, getRootCauseMessage(e));
             }
         }
 

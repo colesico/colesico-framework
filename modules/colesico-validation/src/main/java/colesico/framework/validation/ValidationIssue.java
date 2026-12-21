@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -59,7 +59,7 @@ public class ValidationIssue implements Serializable {
         return subissues.get(subject);
     }
 
-    public String getSubject() {
+    public String subject() {
         return subject;
     }
 
@@ -68,14 +68,14 @@ public class ValidationIssue implements Serializable {
     }
 
     public void addSubissue(ValidationIssue subissue) {
-        subissues.put(subissue.getSubject(), subissue);
+        subissues.put(subissue.subject(), subissue);
     }
 
-    public List<ValidationError> getErrors() {
+    public List<ValidationError> errors() {
         return Collections.unmodifiableList(errors);
     }
 
-    public Map<String, ValidationIssue> getSubissues() {
+    public Map<String, ValidationIssue> subissues() {
         return Collections.unmodifiableMap(subissues);
     }
 

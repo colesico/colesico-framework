@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,178 +16,88 @@
 
 package colesico.framework.jdbirec.codegen.model;
 
-import colesico.framework.assist.codegen.CodegenException;
-import colesico.framework.assist.codegen.model.ClassType;
 import colesico.framework.assist.codegen.model.FieldElement;
 import colesico.framework.jdbirec.Composition;
 
-import java.util.ArrayList;
-import java.util.LinkedHashSet;
-import java.util.List;
 import java.util.Set;
 
 /**
  * Composition model
  */
-public class CompositionElement {
+public class CompositionElement extends ContainerElement {
 
     /**
-     * Parent kit ref
+     * Composition parent container  (Record or another composition)
      */
-    private final RecordKitElement parentRecordKit;
+    private final ContainerElement container;
 
     /**
-     * Parent composition ref
+     * Composition field in the parent container
      */
-    private CompositionElement parentComposition;
+    private final FieldElement field;
 
     /**
-     * Composition class type
+     * @see Composition#tags()
      */
-    private final ClassType originType;
+    protected final Set<String> tags;
 
     /**
-     * Composition field in the parent composition
+     * @see Composition#nullInstace()
      */
-    private final FieldElement originField;
-
+    private boolean nullInstance = true;
 
     /**
-     * Columns list imported from composition class
-     *
-     * @see Composition#columns()
+     * Is composition joint
      */
-    private final List<ColumnBindingElement> boundColumns = new ArrayList<>();
+    private boolean join = false;
 
-    /**
-     * @see Composition#keyColumn()
-     */
-    private String keyColumn;
+    public CompositionElement(final RecordElement record,
+                              final ContainerElement container,
+                              final FieldElement field,
+                              final String name,
+                              final Set<String> tags) {
+        super(record, field.asClassType(), name);
+        this.container = container;
+        this.field = field;
+        this.tags = tags;
+    }
 
-    private String columnsPrefix = "";
-
-    private final Set<ColumnElement> columns = new LinkedHashSet<>();
-
-    private final Set<CompositionElement> subCompositions = new LinkedHashSet<>();
-
-    /**
-     * Composition table name.
-     * This is for joint records.
-     */
-    private String tableName;
-
-    public CompositionElement(RecordKitElement parentRecordKit, ClassType originType, FieldElement originField) {
-        this.parentRecordKit = parentRecordKit;
-        this.originType = originType;
-        this.originField = originField;
+    public void setNullInstance(boolean nullInstance) {
+        this.nullInstance = nullInstance;
     }
 
     /**
-     * Checks that the given column contains in this composition or nested.
-     * This used to eliminate column duplication
+     * Get parent container
      */
-    public boolean hasColumn(ColumnElement columnElement) {
-        if (columns.contains(columnElement)) {
-            return true;
-        }
-        for (CompositionElement sce : subCompositions) {
-            if (sce.hasColumn(columnElement)) {
-                return true;
-            }
-        }
-        return false;
+    public ContainerElement container() {
+        return container;
     }
 
-    public void collectSubColumns(List<ColumnElement> allSubColumns) {
-        allSubColumns.addAll(columns);
-        for (CompositionElement comp : subCompositions) {
-            comp.collectSubColumns(allSubColumns);
-        }
+    public FieldElement field() {
+        return field;
     }
 
-    public void addSubComposition(CompositionElement compElm) {
-        compElm.setParentComposition(this);
-        subCompositions.add(compElm);
+    public Set<String> tags() {
+        return tags;
     }
 
-    public void addColumn(ColumnElement columnElm) {
-        if (parentRecordKit.hasColumn(columnElm)) {
-            throw CodegenException.of()
-                    .message("Duplicate column '" + columnElm.getName() + "' on field '" +
-                            this.getOriginType() + '.' +
-                            columnElm.getOriginField().getName() + "'." +
-                            " Parent composition: " + (this.getParentComposition() != null ? this.getParentComposition() : "null"))
-                    .element(columnElm.getOriginField()).build();
-        }
-        columns.add(columnElm);
-        columnElm.setParentComposition(this);
+    public boolean nullInstance() {
+        return nullInstance;
     }
 
-    public void bindColumn(ColumnBindingElement cb) {
-        boundColumns.add(cb);
+    public boolean join() {
+        return join;
     }
 
-    public RecordKitElement getParentRecordKit() {
-        return parentRecordKit;
-    }
-
-    public CompositionElement getParentComposition() {
-        return parentComposition;
-    }
-
-    public ClassType getOriginType() {
-        return originType;
-    }
-
-    public FieldElement getOriginField() {
-        return originField;
-    }
-
-    public List<ColumnBindingElement> getBoundColumns() {
-        return boundColumns;
-    }
-
-    public String getKeyColumn() {
-        return keyColumn;
-    }
-
-    public String getColumnsPrefix() {
-        return columnsPrefix;
-    }
-
-    public Set<ColumnElement> getColumns() {
-        return columns;
-    }
-
-    public Set<CompositionElement> getSubCompositions() {
-        return subCompositions;
-    }
-
-    public String getTableName() {
-        return tableName;
-    }
-
-    public void setParentComposition(CompositionElement parentComposition) {
-        this.parentComposition = parentComposition;
-    }
-
-    public void setKeyColumn(String keyColumn) {
-        this.keyColumn = keyColumn;
-    }
-
-    public void setColumnsPrefix(String columnsPrefix) {
-        this.columnsPrefix = columnsPrefix;
-    }
-
-    public void setTableName(String tableName) {
-        this.tableName = tableName;
+    public void setJoin(boolean join) {
+        this.join = join;
     }
 
     @Override
     public String toString() {
         return "CompositionElement{" +
-                "originClass=" + originType +
-                ", originField=" + originField +
+                "type=" + type +
+                ", field=" + field +
                 '}';
     }
 }

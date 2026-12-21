@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,7 @@
 
 package colesico.framework.hocon;
 
-import colesico.framework.assist.StrUtils;
+import colesico.framework.assist.StringUtils;
 import colesico.framework.config.ConfigSource;
 import colesico.framework.config.UseFileSource;
 import com.typesafe.config.Config;
@@ -25,9 +25,9 @@ import com.typesafe.config.ConfigFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
+
 import java.io.File;
-import java.lang.reflect.Type;
 import java.util.Map;
 
 import static colesico.framework.config.UseFileSource.*;
@@ -63,7 +63,7 @@ public class HoconSource implements ConfigSource {
 
     private Config getConfigFromDirectory(Map<String, String> params, String fileName) {
         final String directory = params.getOrDefault(DIRECTORY_OPTION, CONFIG_DIRECTORY);
-        String fullPath = StrUtils.concatPath(directory, fileName, "/");
+        String fullPath = StringUtils.concatPath(directory, fileName, "/");
 
         final File directoryFile = new File(fullPath);
 
@@ -83,7 +83,7 @@ public class HoconSource implements ConfigSource {
 
     private Config getConfigFromClasspath(Map<String, String> params, String fileName) {
         final String classpath = params.getOrDefault(CLASSPATH_OPTION, "META-INF");
-        String fullPath = StrUtils.concatPath(classpath, fileName, "/");
+        String fullPath = StringUtils.concatPath(classpath, fileName, "/");
         try {
             return ConfigFactory.parseResources(fullPath);
         } catch (Exception e) {
@@ -106,8 +106,8 @@ public class HoconSource implements ConfigSource {
         }
 
         @Override
-        public <T> T getValue(Type valueType) {
-            return ConfigBeanFactory.create(config, (Class<T>) valueType);
+        public <T> T getValue(Class<T> valueType) {
+            return ConfigBeanFactory.create(config, valueType);
         }
 
         @Override

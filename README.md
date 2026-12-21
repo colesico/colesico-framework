@@ -2,7 +2,7 @@
 
 [![colesico](https://github.com/colesico/colesico-framework/workflows/colesico/badge.svg)](https://github.com/colesico/colesico-framework/actions)
 
-`Colesico-framework` is a lightweight full stack microframework for creating backend and server side web applications with Java 17+.
+`Colesico-framework` is a lightweight full stack microframework for creating backend and server side web applications with Java 25+.
 It is inspired by Spring and EJB frameworks but uses more simplified approach to construct an applications. The purpose of this framework is to provide a faster and lightweight alternative. 
 
 Colesico framework is also  an analog of such frameworks as Quarkus and Micronaut but it is [lighter and faster](https://github.com/colesico/java-frameworks-comparison). It also does not almost use the reflection at runtime. The approach used is the generation of extra auxiliary code at compile time  using the annotation processors.
@@ -23,6 +23,16 @@ To build colesico framework with maven:
 
 ```bash
 $ mvn clean install
+```
+
+## Deployment
+
+Releases are published to Maven Central through the Central Publisher Portal.
+Generate a user token at https://central.sonatype.com/account, add it as the
+`central` server in `~/.m2/settings.xml` (see `mvn-deploy.sh`), then run:
+
+```bash
+$ ./mvn-deploy.sh
 ```
 
 ## Maven dependency

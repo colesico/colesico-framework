@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,9 +16,9 @@
 
 package colesico.framework.hikaricp;
 
-import colesico.framework.assist.StrUtils;
+import colesico.framework.assist.ExceptionUtils;
+import colesico.framework.assist.StringUtils;
 import com.zaxxer.hikari.HikariConfig;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -46,7 +46,7 @@ abstract public class HikariProperties extends HikariConfigPrototype {
      * Properties file name.
      * Default: hikari.properties
      */
-    protected String getFileName() {
+    protected String fileName() {
         return "hikari.properties";
     }
 
@@ -54,7 +54,7 @@ abstract public class HikariProperties extends HikariConfigPrototype {
      * Properties file  directory
      * Default: ./config
      */
-    protected String getDirectory() {
+    protected String directory() {
         return "./config";
     }
 
@@ -62,21 +62,28 @@ abstract public class HikariProperties extends HikariConfigPrototype {
      * Properties file classpath directory
      * Default: META-INF
      */
-    protected String getClasspath() {
+    protected String classpath() {
         return "META-INF";
     }
 
+    /**
+     * Override this method to transform properties from file
+     */
+    protected HikariConfig createConfig(Properties props) {
+        return new HikariConfig(props);
+    }
+
     @Override
-    public final HikariConfig getHikariConfig() {
+    public final HikariConfig hikariConfig() {
 
         final Properties props = new Properties();
-        String fullPath = StrUtils.concatPath(getDirectory(), getFileName(), "/");
+        String fullPath = StringUtils.concatPath(directory(), fileName(), "/");
         final File directoryFile = new File(fullPath);
         if (directoryFile.exists()) {
             logger.info("Read HikariCP configuration from file: " + fullPath);
             try (FileInputStream is = new FileInputStream(fullPath)) {
                 props.load(is);
-                return new HikariConfig(props);
+                return createConfig(props);
             } catch (Exception e) {
                 String errorMsg = "Error reading HicariCP config from file: " + fullPath + "; " + ExceptionUtils.getRootCauseMessage(e);
                 logger.error(errorMsg);
@@ -84,14 +91,14 @@ abstract public class HikariProperties extends HikariConfigPrototype {
             }
         }
 
-        fullPath = StrUtils.concatPath(getClasspath(), getFileName(), "/");
+        fullPath = StringUtils.concatPath(classpath(), fileName(), "/");
 
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         try (InputStream is = loader.getResourceAsStream(fullPath)) {
             if (is != null) {
-                logger.info("Read HikariCP configuration from resource: " + fullPath);
+                logger.info("Read HikariCP configuration from classpath resource: " + fullPath);
                 props.load(is);
-                return new HikariConfig(props);
+                return createConfig(props);
             } else {
                 throw new RuntimeException("HicariCP config file not found: " + fullPath);
             }
@@ -105,8 +112,8 @@ abstract public class HikariProperties extends HikariConfigPrototype {
 
     @Override
     public String toString() {
-        return "HikariProperties{" + getDirectory() + "/" + getFileName()
-                + " | " + getClasspath() + "/" + getFileName() + "}";
+        return "HikariProperties{" + directory() + "/" + fileName()
+                + " | " + classpath() + "/" + fileName() + "}";
     }
 
 }

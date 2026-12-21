@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,11 +16,15 @@
 
 package colesico.framework.ioc.key;
 
+import colesico.framework.ioc.IocException;
+
+import java.lang.reflect.Type;
+
 /**
  * The key for obtaining an instance from the IoC container by instance class and name.
  *
  * @author Vladlen Larionov
- * @see javax.inject.Named
+ * @see jakarta.inject.Named
  */
 public final class NamedKey<T> implements Key<T> {
 
@@ -29,12 +33,26 @@ public final class NamedKey<T> implements Key<T> {
 
     public NamedKey(String typeName, String name) {
         this.typeName = typeName;
+        checkName(name);
         this.name = name;
     }
 
     public NamedKey(Class<T> type, String name) {
         this.typeName = type.getCanonicalName();
+        checkName(name);
         this.name = name;
+    }
+
+    public NamedKey(Type type, String name) {
+        this.typeName = type.getTypeName();
+        checkName(name);
+        this.name = name;
+    }
+
+    private <N> void checkName(N name) {
+        if (name == null) {
+            throw new IocException("NamedKey.name is null");
+        }
     }
 
     @Override

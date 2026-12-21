@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,6 +20,9 @@ package colesico.framework.teleapi;
  * Basic tele-exception. Should be extended by any exceptions regarded to tele-invocation handling process.
  */
 public class TeleException extends RuntimeException {
+
+    public TeleException() {
+    }
 
     public TeleException(String message) {
         super(message);

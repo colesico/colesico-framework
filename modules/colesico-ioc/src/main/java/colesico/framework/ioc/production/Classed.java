@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +18,7 @@ package colesico.framework.ioc.production;
 
 import colesico.framework.ioc.key.ClassedKey;
 
-import javax.inject.Qualifier;
+import jakarta.inject.Qualifier;
 import java.lang.annotation.*;
 
 /**
@@ -28,7 +28,7 @@ import java.lang.annotation.*;
  *
  * @author Vladlen Larionov
  * @see ClassedKey
- * @see javax.inject.Named
+ * @see jakarta.inject.Named
  */
 @Qualifier
 @Documented
@@ -36,5 +36,8 @@ import java.lang.annotation.*;
 @Retention(RetentionPolicy.RUNTIME)
 @Inherited
 public @interface Classed {
+    /**
+     *  Classifier
+     */
     Class<?> value();
 }

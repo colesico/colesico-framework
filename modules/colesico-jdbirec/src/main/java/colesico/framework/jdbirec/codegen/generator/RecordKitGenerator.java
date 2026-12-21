@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,21 +16,20 @@
 
 package colesico.framework.jdbirec.codegen.generator;
 
-import colesico.framework.assist.StrUtils;
+import colesico.framework.assist.StringUtils;
 import colesico.framework.assist.codegen.ArrayCodegen;
 import colesico.framework.assist.codegen.CodegenUtils;
 import colesico.framework.assist.codegen.model.FieldElement;
-import colesico.framework.jdbirec.*;
-import colesico.framework.jdbirec.codegen.model.ColumnElement;
-import colesico.framework.jdbirec.codegen.model.CompositionElement;
-import colesico.framework.jdbirec.codegen.model.RecordKitElement;
-import colesico.framework.jdbirec.codegen.model.ViewSetElement;
-import com.squareup.javapoet.*;
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.jdbirec.AbstRactrecordKit;
+import colesico.framework.jdbirec.Column;
+import colesico.framework.jdbirec.FieldMediator;
+import colesico.framework.jdbirec.codegen.model.*;
+import com.palantir.javapoet.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import javax.annotation.processing.ProcessingEnvironment;
+import jakarta.inject.Singleton;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.type.TypeMirror;
 import java.sql.ResultSet;
@@ -41,9 +40,15 @@ import java.util.function.Function;
 public class RecordKitGenerator {
 
     private static final Logger logger = LoggerFactory.getLogger(RecordKitGenerator.class);
+
     private final ProcessingEnvironment processingEnv;
 
-    protected RecordKitElement recordKitElement;
+    protected RecordKitElement recordKit;
+
+    protected RecordElement record;
+
+    protected RecordViewElement recordView;
+
     protected TypeSpec.Builder classBuilder;
 
     // Mediator fields
@@ -55,31 +60,23 @@ public class RecordKitGenerator {
         this.processingEnv = processingEnv;
     }
 
-    protected String getRecordKitInstanceClassName() {
-        if (RecordView.DEFAULT_VIEW.equals(recordKitElement.getView())) {
-            return recordKitElement.getOriginClass().getSimpleName() + RecordKitFactory.KIT_IMPL_CLASS_SUFFIX;
-        } else {
-            String viewPart = StrUtils.firstCharToUpperCase(recordKitElement.getView());
-            return recordKitElement.getOriginClass().getSimpleName() + viewPart + RecordKitFactory.KIT_IMPL_CLASS_SUFFIX;
-        }
-    }
 
     protected String toGetterFunction(FieldElement field) {
         return toGetterName(field) + "()";
     }
 
     protected String toGetterName(FieldElement field) {
-        String fieldName = field.getName();
-        return "get" + StrUtils.firstCharToUpperCase(fieldName);
+        String fieldName = field.name();
+        return "get" + StringUtils.firstCharToUpperCase(fieldName);
     }
 
     protected String toSetterName(FieldElement field) {
-        String fieldName = field.getName();
-        return "set" + StrUtils.firstCharToUpperCase(fieldName);
+        String fieldName = field.name();
+        return "set" + StringUtils.firstCharToUpperCase(fieldName);
     }
 
     public void generateMediatorFields() {
-        for (Map.Entry<TypeMirror, String> f : mediatorFields.getFieldsMap().entrySet()) {
+        for (Map.Entry<TypeMirror, String> f : mediatorFields.fieldsMap().entrySet()) {
             FieldSpec.Builder fb = FieldSpec.builder(TypeName.get(f.getKey()), f.getValue(), Modifier.FINAL);
             classBuilder.addField(fb.build());
         }
@@ -88,35 +85,35 @@ public class RecordKitGenerator {
     public void generateConstructor() {
         MethodSpec.Builder mb = MethodSpec.constructorBuilder();
         mb.addModifiers(Modifier.PUBLIC);
-        for (Map.Entry<TypeMirror, String> f : mediatorFields.getFieldsMap().entrySet()) {
+        for (Map.Entry<TypeMirror, String> f : mediatorFields.fieldsMap().entrySet()) {
             mb.addStatement("this.$N = new $T()", f.getValue(), TypeName.get(f.getKey()));
         }
         classBuilder.addMethod(mb.build());
     }
 
     public void generateNewRecord() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.NEW_RECORD_METHOD);
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.NEW_RECORD_METHOD);
         mb.addModifiers(Modifier.PUBLIC);
         mb.addAnnotation(Override.class);
-        mb.returns(TypeName.get(recordKitElement.getRecordType().unwrap()));
-        mb.addStatement("return new $T()", TypeName.get(recordKitElement.getRecordType().unwrap()));
+        mb.returns(TypeName.get(record.type().unwrap()));
+        mb.addStatement("return new $T()", TypeName.get(record.type().unwrap()));
         classBuilder.addMethod(mb.build());
     }
 
-    public String generateChain(String rootVarName, CompositionElement composition, ColumnElement column, Function<FieldElement, String> fieldTransformer) {
+    public String generateVarChain(String rootVarName, ContainerElement container, ColumnElement column, Function<FieldElement, String> fieldTransformer) {
         Deque<FieldElement> fieldsStack = new ArrayDeque<>();
         if (column != null) {
-            fieldsStack.push(column.getOriginField());
+            fieldsStack.push(column.field());
         }
-        CompositionElement current = composition;
-        while (current.getOriginField() != null) {
-            fieldsStack.push(current.getOriginField());
-            current = current.getParentComposition();
+        ContainerElement c = container;
+        while (c instanceof CompositionElement comp) {
+            fieldsStack.push(comp.field());
+            c = comp.container();
         }
         List<FieldElement> fieldsChain = new ArrayList<>(fieldsStack);
 
         List<String> gettersChain = new ArrayList<>();
-        if (StringUtils.isNotEmpty(rootVarName)) {
+        if (!StringUtils.isBlank(rootVarName)) {
             gettersChain.add(rootVarName);
         }
         for (FieldElement fl : fieldsChain) {
@@ -126,108 +123,112 @@ public class RecordKitGenerator {
         return StringUtils.join(gettersChain, ".");
     }
 
-    protected void generateCompositionToMap(CompositionElement composition, String parentCompositionVar, CodeBlock.Builder cb) {
+    protected void generateContainerToMap(ContainerElement container, String parentContainerVar, CodeBlock.Builder cb) {
         String compositionVar;
-        if (parentCompositionVar == null) {
-            compositionVar = AbstractRecordKit.RECORD_PARAM;
-        } else {
-            compositionVar = varNames.getNextVarName(composition.getOriginField().getName());
+        if (container instanceof CompositionElement composition) {
+            if (composition.join()) {
+                return;
+            }
+
+            compositionVar = varNames.getNextVarName(composition.field().name());
             cb.add("\n");
-            cb.add("// Composition: " + composition.getOriginType().unwrap() + "\n\n");
+            cb.add("// Composition: " + composition.type().unwrap() + "\n\n");
             // SubCompositionType comp=parentComp.getSubComposition()
             cb.addStatement("$T $N = $N.$N()",
-                    TypeName.get(composition.getOriginType().unwrap()),
+                    TypeName.get(composition.type().unwrap()),
                     compositionVar,
-                    parentCompositionVar,
-                    toGetterName(composition.getOriginField()));
+                    parentContainerVar,
+                    toGetterName(composition.field()));
             // if (comp == null) { comp = new SubCompositionType()}
-            cb.add("if ($N == null) { $N = new $T(); }\n", compositionVar, compositionVar, TypeName.get(composition.getOriginType().unwrap()));
+            cb.add("if ($N == null) { $N = new $T(); }\n", compositionVar, compositionVar, TypeName.get(container.type().unwrap()));
+        } else {
+            compositionVar = AbstRactrecordKit.RECORD_PARAM;
         }
 
-        for (ColumnElement column : composition.getColumns()) {
-            if (!column.isExportable()) {
+        for (ColumnElement column : container.columns()) {
+            if (!column.exportable()) {
                 continue;
             }
-            String paramName = generateChain(null, column.getParentComposition(), column, FieldElement::getName);
-            String fieldGetterName = toGetterName(column.getOriginField());
-            if (column.getMediator() == null) {
+            String paramName = generateVarChain(null, column.container(), column, FieldElement::name);
+            String fieldGetterName = toGetterName(column.field());
+            if (column.mediator() == null) {
                 // fr.receive("column",comp.getField1())
-                cb.add("$N.$N($S, ", AbstractRecordKit.FIELD_RECEIVER_PARAM, AbstractRecordKit.FieldReceiver.SET_METHOD, paramName);
+                cb.add("$N.$N($S, ", AbstRactrecordKit.FIELD_RECEIVER_PARAM, AbstRactrecordKit.FieldReceiver.SET_METHOD, paramName);
                 cb.add("$N.$N()", compositionVar, fieldGetterName);
                 cb.add(");\n");
             } else {
                 // mediator.exportField(comp.getField1(),"param1",fr)
-                String mediatorField = mediatorFields.addField(column.getMediator().unwrap());
+                String mediatorField = mediatorFields.addField(column.mediator().unwrap());
                 cb.add("$N.$N(", mediatorField, FieldMediator.EXPORT_METHOD);
                 cb.add("$N.$N()", compositionVar, fieldGetterName);
-                cb.add(",$S,$N);\n", paramName, AbstractRecordKit.FIELD_RECEIVER_PARAM);
+                cb.add(",$S,$N);\n", paramName, AbstRactrecordKit.FIELD_RECEIVER_PARAM);
             }
         }
 
-        for (CompositionElement subComposition : composition.getSubCompositions()) {
-            generateCompositionToMap(subComposition, compositionVar, cb);
+        for (CompositionElement subComposition : container.compositions()) {
+            generateContainerToMap(subComposition, compositionVar, cb);
         }
     }
 
     private String getSelectColumnName(ColumnElement column) {
-        return column.getName();
+        return column.name();
         //return StringUtils.isBlank(column.getTableName()) ? column.getName() : column.getTableName() + '.' + column.getName();
     }
 
     protected void generateGetValue(ColumnElement column, CodeBlock.Builder cb) {
 
-        if (column.getMediator() != null) {
-            String mediatorField = mediatorFields.addField(column.getMediator().unwrap());
+        if (column.mediator() != null) {
+            String mediatorField = mediatorFields.addField(column.mediator().unwrap());
             cb.add("$N.$N($S,$N)",
                     mediatorField,
                     FieldMediator.IMPORT_METHOD,
                     getSelectColumnName(column),
-                    AbstractRecordKit.RESULT_SET_PARAM);
+                    AbstRactrecordKit.RESULT_SET_PARAM);
             return;
         }
 
-        String fieldType = column.getOriginField().getOriginType().toString();
+        String fieldType = column.field().originType().toString();
         switch (fieldType) {
             case "char":
-                cb.add("$N.getChar($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getChar($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "boolean":
-                cb.add("$N.getBoolean($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getBoolean($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "long":
-                cb.add("$N.getLong($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getLong($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "int":
-                cb.add("$N.getInt($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getInt($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "short":
-                cb.add("$N.getShort($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getShort($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "byte":
-                cb.add("$N.getByte($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getByte($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "double":
-                cb.add("$N.getDouble($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getDouble($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "float":
-                cb.add("$N.getFloat($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getFloat($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "java.lang.String":
-                cb.add("$N.getString($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getString($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "java.math.BigDecimal":
-                cb.add("$N.getBigDecimal($S)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
+                cb.add("$N.getBigDecimal($S)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column));
                 break;
             case "java.time.LocalDateTime":
                 cb.add("$N.getTimestamp($S) == null ? null : $N.getTimestamp($S).toLocalDateTime()",
-                        AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column),
-                        AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column)
+                        AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column),
+                        AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column)
                 );
                 break;
             case "java.time.Instant":
                 cb.add("$N.getTimestamp($S) == null ? null : $N.getTimestamp($S).toInstant()",
-                        AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column),
-                        AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column)
+                        AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column),
+                        AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column)
                 );
                 break;
 
@@ -239,78 +240,88 @@ public class RecordKitGenerator {
             case "java.lang.Double":
             case "java.lang.Float":
             case "java.lang.Character":
-                cb.add("$N.getObject($S,$T.class)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column), TypeName.get(column.getOriginField().getOriginType()));
+                cb.add("$N.getObject($S,$T.class)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column), TypeName.get(column.field().originType()));
                 break;
 
             default:
-                cb.add("$N.getObject($S,$T.class)", AbstractRecordKit.RESULT_SET_PARAM, getSelectColumnName(column), TypeName.get(column.getOriginField().getOriginType()));
+                cb.add("$N.getObject($S,$T.class)", AbstRactrecordKit.RESULT_SET_PARAM, getSelectColumnName(column), TypeName.get(column.field().originType()));
         }
     }
 
-    protected void generateCompositionFromResultSet(CompositionElement composition, String parentCompositionVar, CodeBlock.Builder cb) {
+    protected void generateContainerFromResultSet(ContainerElement container, String parentContainerVar, CodeBlock.Builder cb) {
         CodeBlock.Builder cbo = CodeBlock.builder();
         String compositionVar;
-        if (parentCompositionVar == null) {
-            compositionVar = AbstractRecordKit.RECORD_PARAM;
-        } else {
+        if (container instanceof CompositionElement composition) {
             cbo.add("\n");
-            cbo.add("// Composition: " + composition.getOriginType().unwrap());
+            cbo.add("// Container: " + container.type().unwrap());
             cbo.add("\n\n");
-            compositionVar = varNames.getNextVarName(composition.getOriginField().getName());
+            compositionVar = varNames.getNextVarName(composition.field().name());
             // SubCompositionType comp=parentComp.getSubComposition()
             cbo.addStatement("$T $N = $N.$N()",
-                    TypeName.get(composition.getOriginType().unwrap()),
+                    TypeName.get(composition.type().unwrap()),
                     compositionVar,
-                    parentCompositionVar,
-                    toGetterName(composition.getOriginField()));
+                    parentContainerVar,
+                    toGetterName(composition.field()));
             // if (comp == null )
             cbo.add("if ($N == null) {\n", compositionVar);
             cbo.indent();
             // comp = new SubCompositionType();
-            cbo.addStatement("$N = new $T()", compositionVar, TypeName.get(composition.getOriginType().unwrap()));
+            cbo.addStatement("$N = new $T()", compositionVar, TypeName.get(composition.type().unwrap()));
             // parentComp.setSubComposition(comp)
-            cbo.addStatement("$N.$N($N)", parentCompositionVar, toSetterName(composition.getOriginField()), compositionVar);
+            cbo.addStatement("$N.$N($N)", parentContainerVar, toSetterName(composition.field()), compositionVar);
             cbo.unindent();
             cbo.add("}\n");
+        } else {
+            compositionVar = AbstRactrecordKit.RECORD_PARAM;
         }
 
-        for (ColumnElement column : composition.getColumns()) {
-            if (!column.isImportable()) {
+        for (ColumnElement column : container.columns()) {
+            if (!column.importable()) {
                 continue;
             }
             // comp.setField(
-            cbo.add("$N.$N", compositionVar, toSetterName(column.getOriginField()));
+            cbo.add("$N.$N", compositionVar, toSetterName(column.field()));
             cbo.add("(");
             generateGetValue(column, cbo);
             cbo.add(");\n");
         }
 
-        for (CompositionElement subComposition : composition.getSubCompositions()) {
-            generateCompositionFromResultSet(subComposition, compositionVar, cbo);
+        for (CompositionElement subComposition : container.compositions()) {
+            generateContainerFromResultSet(subComposition, compositionVar, cbo);
         }
 
-        if (composition.getKeyColumn() == null) {
+        if (container instanceof CompositionElement comp && !comp.nullInstance()) {
+
+            for (ColumnElement column : container.columns()) {
+                cb.add("if ($N.getObject($S) != null) {\n", AbstRactrecordKit.RESULT_SET_PARAM, column);
+                cb.indent();
+            }
+
             cb.add(cbo.build());
+
+            for (ColumnElement column : container.columns()) {
+                cb.unindent();
+                cb.add("}\n");
+            }
         } else {
-            cb.add("if ($N.getObject($S) != null) {\n", AbstractRecordKit.RESULT_SET_PARAM, composition.getKeyColumn());
-            cb.indent();
             cb.add(cbo.build());
-            cb.unindent();
-            cb.add("}\n");
         }
     }
 
+    /**
+     * @see AbstRactrecordKit
+     */
     protected void generateExportMethod() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.EXPORT_RECORD_METHOD);
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.EXPORT_RECORD_METHOD);
         mb.addModifiers(Modifier.PUBLIC);
         mb.addAnnotation(Override.class);
-        mb.addParameter(TypeName.get(recordKitElement.getRecordType().unwrap()), AbstractRecordKit.RECORD_PARAM, Modifier.FINAL);
-        mb.addParameter(TypeName.get(AbstractRecordKit.FieldReceiver.class),
-                AbstractRecordKit.FIELD_RECEIVER_PARAM, Modifier.FINAL);
+        mb.addParameter(TypeName.get(recordView.type().unwrap()), AbstRactrecordKit.RECORD_PARAM, Modifier.FINAL);
+        mb.addParameter(TypeName.get(AbstRactrecordKit.FieldReceiver.class),
+                AbstRactrecordKit.FIELD_RECEIVER_PARAM, Modifier.FINAL);
 
         CodeBlock.Builder cb = CodeBlock.builder();
         varNames = new VarNames();
-        generateCompositionToMap(recordKitElement.getRootComposition(), null, cb);
+        generateContainerToMap(recordView, null, cb);
         mb.addCode(cb.build());
 
         classBuilder.addMethod(mb.build());
@@ -318,45 +329,45 @@ public class RecordKitGenerator {
 
 
     protected void generateImportMethod() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.IMPORT_RECORD_METHOD);
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.IMPORT_RECORD_METHOD);
         mb.addModifiers(Modifier.PUBLIC);
         mb.addAnnotation(Override.class);
-        mb.returns(TypeName.get(recordKitElement.getRecordType().unwrap()));
-        mb.addParameter(TypeName.get(recordKitElement.getRecordType().unwrap()), AbstractRecordKit.RECORD_PARAM, Modifier.FINAL);
-        mb.addParameter(ClassName.get(ResultSet.class), AbstractRecordKit.RESULT_SET_PARAM, Modifier.FINAL);
+        mb.returns(TypeName.get(record.type().unwrap()));
+        mb.addParameter(TypeName.get(record.type().unwrap()), AbstRactrecordKit.RECORD_PARAM, Modifier.FINAL);
+        mb.addParameter(ClassName.get(ResultSet.class), AbstRactrecordKit.RESULT_SET_PARAM, Modifier.FINAL);
         mb.addException(ClassName.get(SQLException.class));
 
         varNames = new VarNames();
 
         CodeBlock.Builder cb = CodeBlock.builder();
-        generateCompositionFromResultSet(recordKitElement.getRootComposition(), null, cb);
+        generateContainerFromResultSet(recordView, null, cb);
         mb.addCode(cb.build());
 
-        mb.addStatement("return $N", AbstractRecordKit.RECORD_PARAM);
+        mb.addStatement("return $N", AbstRactrecordKit.RECORD_PARAM);
         classBuilder.addMethod(mb.build());
     }
 
 
     protected void generateGetTableName() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.GET_TABLE_NAME_METHOD);
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.GET_TABLE_NAME_METHOD);
         mb.addModifiers(Modifier.PUBLIC);
         mb.addAnnotation(Override.class);
         mb.returns(ClassName.get(String.class));
-        mb.addStatement("return $S", getTableName());
+        mb.addStatement("return $S", tableName());
         classBuilder.addMethod(mb.build());
     }
 
-    protected void generateGetJoinTables() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.GET_TABLE_ALIASES_METHOD);
+    protected void generateGetTableAliases() {
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.GET_TABLES_ALIASES_METHOD);
         mb.addModifiers(Modifier.PUBLIC);
         mb.addAnnotation(Override.class);
         TypeName retTypeName = ParameterizedTypeName.get(ClassName.get(Map.class),
                 ClassName.get(String.class), ClassName.get(String.class));
         mb.returns(retTypeName);
 
-        if (!recordKitElement.getTableAliases().isEmpty()) {
+        if (!recordKit.tableAliases().isEmpty()) {
             ArrayCodegen acg = new ArrayCodegen();
-            for (Map.Entry<String, String> jt : recordKitElement.getTableAliases().entrySet()) {
+            for (Map.Entry<String, String> jt : recordKit.tableAliases().entrySet()) {
                 acg.add("$S,$S", jt.getKey(), jt.getValue());
             }
             CodeBlock.Builder cb = CodeBlock.builder();
@@ -370,34 +381,31 @@ public class RecordKitGenerator {
         classBuilder.addMethod(mb.build());
     }
 
-    protected void generateGetRecordToken() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.GET_RECORD_TOKEN_METHOD);
+    protected void generateGetSelectRecordToken() {
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.GET_RECORD_TOKEN_METHOD);
         mb.addModifiers(Modifier.PROTECTED);
         mb.addAnnotation(Override.class);
         mb.returns(ClassName.get(String.class));
 
-        List<ColumnElement> allColumns = recordKitElement.getAllColumns();
+        List<ColumnElement> allColumns = recordView.allColumns();
         List<String> selectItems = new ArrayList<>();
 
         for (ColumnElement column : allColumns) {
-            if (column.getSelectAs() == null) {
+            if (column.selectAs() == null) {
                 continue;
             }
 
-            String selectAs = column.getSelectAs();
-            String tableName = column.getParentComposition().getTableName();
-            if (StringUtils.isBlank(tableName)) {
-                selectAs = selectAs.replaceAll(Column.COLUMN_REF + "\\((.+)\\)", "$1");
-                selectAs = StringUtils.replace(selectAs, Column.COLUMN_REF, column.getName());
-            } else {
-                selectAs = selectAs.replaceAll(Column.COLUMN_REF + "\\((.+)\\)", tableName + ".$1");
-                selectAs = StringUtils.replace(selectAs, Column.COLUMN_REF, tableName + '.' + column.getName());
+            String selectAs = column.selectAs();
+
+            if (!Column.AS_COLUMN.equals(selectAs)) {
+                selectAs = selectAs + " as " + column.name();
             }
-            if (!(selectAs.equalsIgnoreCase(column.getName())
-                    || selectAs.endsWith('.' + column.getName())
-                    || selectAs.endsWith(' ' + column.getName())
-            )) {
-                selectAs = selectAs + ' ' + column.getName();
+
+            String tableName = column.container().tableName();
+            if (StringUtils.isBlank(tableName)) {
+                selectAs = StringUtils.replace(selectAs, Column.AS_COLUMN, column.name());
+            } else {
+                selectAs = StringUtils.replace(selectAs, Column.AS_COLUMN, tableName + '.' + column.name());
             }
 
             selectItems.add(selectAs);
@@ -407,43 +415,57 @@ public class RecordKitGenerator {
         classBuilder.addMethod(mb.build());
     }
 
-    protected void generateGetColumnsToken() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.GET_COLUMNS_TOKEN_METHOD);
+    /**
+     * For insert sql statements
+     */
+    protected void generateGetInsertColumnsToken() {
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.GET_COLUMNS_TOKEN_METHOD);
         mb.addModifiers(Modifier.PROTECTED);
         mb.addAnnotation(Override.class);
         mb.returns(ClassName.get(String.class));
 
-        List<ColumnElement> allColumns = recordKitElement.getAllColumns();
+        List<ColumnElement> allColumns = recordView.allColumns();
         List<String> columnNames = new ArrayList<>();
         for (ColumnElement column : allColumns) {
-            if (column.getInsertAs() == null) {
+            if (column.insertAs() == null) {
                 continue;
             }
-            columnNames.add(column.getName());
+            if (column.container() instanceof CompositionElement c) {
+                if (c.join()) {
+                    continue;
+                }
+            }
+            columnNames.add(column.name());
         }
         String token = StringUtils.join(columnNames, ", ");
         mb.addStatement("return $S", token);
         classBuilder.addMethod(mb.build());
     }
 
-    protected void generateGetValuesToken() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.GET_VALUES_TOKEN_METHOD);
+    protected void generateGetInsertValuesToken() {
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.GET_VALUES_TOKEN_METHOD);
         mb.addModifiers(Modifier.PROTECTED);
         mb.addAnnotation(Override.class);
         mb.returns(ClassName.get(String.class));
 
-        List<ColumnElement> allColumns = recordKitElement.getAllColumns();
+        List<ColumnElement> allColumns = recordView.allColumns();
         List<String> columnValues = new ArrayList<>();
         for (ColumnElement column : allColumns) {
-            if (column.getInsertAs() == null) {
+            if (column.insertAs() == null) {
                 continue;
             }
 
-            if (column.getInsertAs().equals(Column.FIELD_REF)) {
-                String paramName = generateChain(null, column.getParentComposition(), column, FieldElement::getName);
+            if (column.container() instanceof CompositionElement c) {
+                if (c.join()) {
+                    continue;
+                }
+            }
+
+            if (column.insertAs().equals(Column.AS_FIELD)) {
+                String paramName = generateVarChain(null, column.container(), column, FieldElement::name);
                 columnValues.add(":" + paramName);
             } else {
-                columnValues.add(column.getInsertAs());
+                columnValues.add(column.insertAs());
             }
         }
         String valuesToken = StringUtils.join(columnValues, ", ");
@@ -453,23 +475,29 @@ public class RecordKitGenerator {
     }
 
     protected void generateGetUpdatesToken() {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstractRecordKit.GET_UPDATES_TOKEN_METHOD);
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(AbstRactrecordKit.GET_UPDATES_TOKEN_METHOD);
         mb.addModifiers(Modifier.PROTECTED);
         mb.addAnnotation(Override.class);
         mb.returns(ClassName.get(String.class));
 
-        List<ColumnElement> allColumns = recordKitElement.getAllColumns();
+        List<ColumnElement> allColumns = recordView.allColumns();
         List<String> assigns = new ArrayList<>();
         for (ColumnElement column : allColumns) {
-            if (column.getUpdateAs() == null) {
+            if (column.updateAs() == null) {
                 continue;
             }
 
-            if (column.getUpdateAs().equals(Column.FIELD_REF)) {
-                String paramName = generateChain(null, column.getParentComposition(), column, FieldElement::getName);
-                assigns.add(column.getName() + " = :" + paramName);
+            if (column.container() instanceof CompositionElement c) {
+                if (c.join()) {
+                    continue;
+                }
+            }
+
+            if (column.updateAs().equals(Column.AS_FIELD)) {
+                String paramName = generateVarChain(null, column.container(), column, FieldElement::name);
+                assigns.add(column.name() + " = :" + paramName);
             } else {
-                assigns.add(column.getName() + " = " + column.getUpdateAs());
+                assigns.add(column.name() + " = " + column.updateAs());
             }
         }
         String token = StringUtils.join(assigns, ", ");
@@ -480,67 +508,78 @@ public class RecordKitGenerator {
 
 
     protected String generateCreateTableSQL() {
-        List<ColumnElement> allColumns = recordKitElement.getAllColumns();
+        List<ColumnElement> allColumns = recordView.allColumns();
         StringBuilder sb = new StringBuilder("CREATE TABLE ");
-        sb.append(getTableName()).append("(");
+        sb.append(tableName()).append("(\n");
 
         List<String> columnNames = new ArrayList<>();
         for (ColumnElement column : allColumns) {
-            String definition = column.getDefinition();
+            String definition = column.definition();
             if (definition == null) {
                 continue;
             }
-            columnNames.add(column.getName() + " " + definition);
+            columnNames.add("    " + column.name() + " " + definition);
         }
-        sb.append(StringUtils.join(columnNames, ", "));
-        sb.append(")\n");
+        sb.append(StringUtils.join(columnNames, ", \n"));
+        sb.append("\n)\n");
         return sb.toString();
     }
 
-    protected String getTableName() {
-        if (StringUtils.isEmpty(recordKitElement.getTableName())) {
+    protected void generateRecordKitClassDoc() {
+        CodeBlock.Builder cb = CodeBlock.builder();
+        cb.add(generateCreateTableSQL());
+        classBuilder.addJavadoc(cb.build());
+    }
+
+    protected String tableName() {
+        if (StringUtils.isBlank(record.tableName())) {
             return "[TABLE]";
         } else {
-            return recordKitElement.getTableName();
+            return record.tableName();
         }
     }
 
-    protected void generateRecord(RecordKitElement recordKitElement) {
+    protected void generateRecord(RecordViewElement view) {
+        this.recordView = view;
         this.mediatorFields = new KitFields("md");
-        this.recordKitElement = recordKitElement;
-        this.classBuilder = TypeSpec.classBuilder(getRecordKitInstanceClassName());
+        this.classBuilder = TypeSpec.classBuilder(RecordKitGeneratorUtils.buildRecordKitInstanceClassName(view));
 
         classBuilder.addModifiers(Modifier.PUBLIC);
 
         TypeName baseTypeName = ParameterizedTypeName.get(
-                ClassName.bestGuess(recordKitElement.getExtendClass().asClassElement().getName()),
-                TypeName.get(recordKitElement.getRecordType().unwrap()));
+                ClassName.bestGuess(recordKit.superclass().asClassElement().name()),
+                TypeName.get(view.type().unwrap()));
 
         classBuilder.superclass(baseTypeName);
-        classBuilder.addSuperinterface(TypeName.get(recordKitElement.getOriginClass().asClassType().unwrap()));
+        classBuilder.addSuperinterface(TypeName.get(recordKit.originClass().asClassType().unwrap()));
+        classBuilder.addAnnotation(Singleton.class);
+
+        generateRecordKitClassDoc();
 
         generateExportMethod();
         generateImportMethod();
         generateGetTableName();
-        generateGetJoinTables();
-        generateGetRecordToken();
-        generateGetColumnsToken();
-        generateGetValuesToken();
+        generateGetTableAliases();
+        generateGetSelectRecordToken();
+        generateGetInsertColumnsToken();
+        generateGetInsertValuesToken();
         generateGetUpdatesToken();
-
-        classBuilder.addJavadoc(generateCreateTableSQL());
-
         generateNewRecord();
         generateMediatorFields();
         generateConstructor();
 
-        String packageName = recordKitElement.getOriginClass().getPackageName();
-        CodegenUtils.createJavaFile(processingEnv, classBuilder.build(), packageName, recordKitElement.getOriginClass().unwrap());
+        String packageName = recordKit.originClass().packageName();
+        CodegenUtils.createJavaFile(processingEnv, classBuilder.build(), packageName, recordKit.originClass().unwrap());
     }
 
-    public void generate(ViewSetElement views) {
-        for (Map.Entry<String, RecordKitElement> pr : views.getRecordKits().entrySet()) {
-            generateRecord(pr.getValue());
+    public void generate(RecordKitElement recordKit) {
+        this.recordKit = recordKit;
+        this.record = recordKit.record();
+        for (RecordViewElement view : recordKit.record().views()) {
+            generateRecord(view);
         }
+
+        IocGenerator iocGenerator = new IocGenerator(processingEnv);
+        iocGenerator.generate(recordKit);
     }
 }

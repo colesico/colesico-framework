@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,9 +19,10 @@ package colesico.framework.service.codegen.modulator;
 import colesico.framework.ioc.codegen.generator.ProducerGenerator;
 import colesico.framework.service.codegen.model.ServiceElement;
 import colesico.framework.service.codegen.model.ServiceMethodElement;
-import colesico.framework.service.codegen.model.teleapi.TeleEntryElement;
-import colesico.framework.service.codegen.model.teleapi.TeleFacadeElement;
-import colesico.framework.service.codegen.model.teleapi.TeleMethodElement;
+import colesico.framework.service.codegen.model.ServiceParameterElement;
+import colesico.framework.service.codegen.model.teleapi.TeleServiceElement;
+import colesico.framework.service.codegen.model.teleapi.TeleCommandElement;
+import colesico.framework.service.codegen.model.teleapi.TeleParameterElement;
 import colesico.framework.service.codegen.parser.RoundContext;
 import colesico.framework.service.codegen.parser.ServiceProcessorContext;
 
@@ -29,7 +30,7 @@ import java.lang.annotation.Annotation;
 import java.util.Set;
 
 /**
- * Service extra parser/code generator
+ * Service parser/code generator
  */
 abstract public class Modulator {
 
@@ -38,6 +39,7 @@ abstract public class Modulator {
 
     protected ServiceElement service;
     protected ServiceMethodElement serviceMethod;
+    protected ServiceParameterElement serviceParameter;
 
     /**
      * Returns a set of annotation that are aliases for @Service
@@ -48,7 +50,7 @@ abstract public class Modulator {
 
     /**
      * When this modulator should receive events before or after the
-     * specified modulator or it doesn't matter
+     * specified modulator, or it doesn't matter
      */
     public ListenOrder listenOrder(Class<? extends Modulator> thatModulator) {
         return ListenOrder.NO_MATTER;
@@ -74,25 +76,29 @@ abstract public class Modulator {
         this.serviceMethod = serviceMethod;
     }
 
-    public void onInitTeleFacade(ServiceElement service) {
+    public void onServiceParameterParsed(ServiceParameterElement serviceParameter) {
+        this.serviceParameter = serviceParameter;
     }
 
-    public void onBeforeParseTeleFacade(TeleFacadeElement teleFacade) {
+    public void onInitTeleService(ServiceElement service) {
     }
 
-    public void onBeforeParseTeleMethod(TeleMethodElement teleMethod) {
-
+    public void onBeforeParseTeleService(TeleServiceElement teleService) {
     }
 
-    public void onTeleEntryParsed(TeleEntryElement teleEntry) {
-
-    }
-
-    public void onTeleMethodParsed(TeleMethodElement teleMethod) {
+    public void onBeforeParseTeleCommand(TeleCommandElement teleCommand) {
 
     }
 
-    public void onTeleFacadeParsed(TeleFacadeElement teleFacade) {
+    public void onTeleParameterParsed(TeleParameterElement teleParam) {
+
+    }
+
+    public void onTeleCommandParsed(TeleCommandElement teleCommand) {
+
+    }
+
+    public void onTeleServiceParsed(TeleServiceElement teleService) {
     }
 
     public void onServiceParsed(ServiceElement service) {
@@ -106,19 +112,19 @@ abstract public class Modulator {
 
     }
 
-    public final ServiceProcessorContext getProcessorContext() {
+    public final ServiceProcessorContext processorContext() {
         return processorContext;
     }
 
-    public final RoundContext getRoundContext() {
+    public final RoundContext roundContext() {
         return roundContext;
     }
 
-    public ServiceElement getService() {
+    public ServiceElement service() {
         return service;
     }
 
-    public ServiceMethodElement getServiceMethod() {
+    public ServiceMethodElement serviceMethod() {
         return serviceMethod;
     }
 

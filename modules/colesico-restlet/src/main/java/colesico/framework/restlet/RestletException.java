@@ -1,33 +1,33 @@
 package colesico.framework.restlet;
 
-public final class RestletException extends RuntimeException {
-    private final RestletError error;
+import colesico.framework.telehttp.HttpTeleException;
 
-    /**
-     * Http response status code
-     */
-    private final int httpStatus;
+public final class RestletException extends HttpTeleException {
 
-    public RestletException(RestletError error) {
-        this.error = error;
-        httpStatus = 500;
+    public RestletException() {
     }
 
-    public RestletException(RestletError error, int httpStatus) {
-        this.error = error;
-        this.httpStatus = httpStatus;
+    public RestletException(ProblemDetails problemDetails, Integer status) {
+        super(problemDetails, status);
     }
 
-    public RestletError getError() {
-        return error;
+    public RestletException(String message, Integer status) {
+        super(message, status);
     }
 
-    public int getHttpStatus() {
-        return httpStatus;
+    public RestletException(Throwable cause, Integer status) {
+        super(cause, status);
     }
 
-    @Override
-    public String getMessage() {
-        return error == null ? super.getMessage() : error.getMessage();
+    public RestletException(String message) {
+        super(message);
+    }
+
+    public RestletException(String message, Throwable cause) {
+        super(message, cause);
+    }
+
+    public RestletException(Throwable cause) {
+        super(cause);
     }
 }

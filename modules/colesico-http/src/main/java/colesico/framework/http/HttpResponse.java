@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,53 +15,83 @@
  */
 package colesico.framework.http;
 
+import java.io.IOException;
 import java.io.OutputStream;
 import java.io.Writer;
-import java.nio.ByteBuffer;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
 
 /**
  * @author Vladlen Larionov
  */
 public interface HttpResponse {
 
-    void setStatusCode(Integer code);
+    HttpResponse setStatus(Integer status);
 
-    void setContenType(String contentType);
+    Integer getStatus();
 
-    void setCookie(HttpCookie cookie);
+    HttpResponse setHeader(String name, String vale);
 
-    void setHeader(String name, String vale);
+    HttpResponse addHeader(String name, String vale);
 
-    /**
-     * Send text response
-     */
-    void sendText(String text, String contentType, Integer statusCode);
+    Map<String, List<String>> getHeaders();
 
-    /**
-     * Send binary response
-     */
-    void sendData(ByteBuffer byteBuffer, String contentType, Integer statusCode);
+    HttpResponse addCookie(HttpCookie cookie);
+
+    List<HttpCookie> getCookies();
+
+    OutputStream outputStream();
 
     /**
-     * Send redirect  (Http header Location)
+     * Close response
      */
-    void sendRedirect(String location, Integer statusCode);
-
-    default void sendRedirect(String location) {
-        sendRedirect(location, 302);
-    }
-
-    OutputStream getOutputStream();
+    void close();
 
     /**
      * Returns true if the server has sent any data to a client
-     *
-     * @return
      */
-    boolean isResponded();
+    boolean isCommitted();
 
     /**
      * Dump response data to characters output for further logging
      */
     void dump(Writer out);
+
+    default HttpResponse setContentType(String contentType) {
+        addHeader("Content-Type", contentType);
+        return this;
+    }
+
+    default HttpResponse setLocation(String location) {
+        addHeader("Location", location);
+        return this;
+    }
+
+    /**
+     * Response with bytes
+     */
+    default void send(byte[] bytes) {
+        try (var os = outputStream()) {
+            os.write(bytes);
+            os.flush();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * Response with text in utf-8
+     */
+    default void send(String text) {
+        send(text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    default void send(String text, Charset charset) {
+        if (charset == null) {
+            charset = StandardCharsets.UTF_8;
+        }
+        send(text.getBytes(charset));
+    }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,11 +16,26 @@
 
 package colesico.framework.weblet;
 
+import colesico.framework.telehttp.HttpTeleException;
+
 /**
-* @author Vladlen Larionov
-*/
-public class WebletException extends RuntimeException {
+ * Generic weblet exception
+ */
+public class WebletException extends HttpTeleException {
+
     public WebletException() {
+    }
+
+    public WebletException(ProblemDetails problemDetails, Integer status) {
+        super(problemDetails, status);
+    }
+
+    public WebletException(String message, Integer status) {
+        super(message, status);
+    }
+
+    public WebletException(Throwable cause, Integer status) {
+        super(cause, status);
     }
 
     public WebletException(String message) {
@@ -33,9 +48,5 @@ public class WebletException extends RuntimeException {
 
     public WebletException(Throwable cause) {
         super(cause);
-    }
-
-    public WebletException(String message, Throwable cause, boolean enableSuppression, boolean writableStackTrace) {
-        super(message, cause, enableSuppression, writableStackTrace);
     }
 }

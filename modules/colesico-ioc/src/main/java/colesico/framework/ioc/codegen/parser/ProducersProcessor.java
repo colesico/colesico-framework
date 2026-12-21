@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,8 +24,7 @@ import colesico.framework.ioc.codegen.generator.IocletGenerator;
 import colesico.framework.ioc.codegen.generator.SPIGenerator;
 import colesico.framework.ioc.codegen.model.IocletElement;
 import colesico.framework.ioc.production.Producer;
-import com.squareup.javapoet.TypeSpec;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import com.palantir.javapoet.TypeSpec;
 
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.element.Element;
@@ -37,6 +36,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
 
 /**
  * @author Vladlen Larionov
@@ -54,7 +55,7 @@ public class ProducersProcessor extends FrameworkAbstractProcessor {
 
     @Override
     @SuppressWarnings("unchecked")
-    protected Class<? extends Annotation>[] getSupportedAnnotations() {
+    protected Class<? extends Annotation>[] supportedAnnotations() {
         return new Class[]{Producer.class};
     }
 
@@ -78,7 +79,7 @@ public class ProducersProcessor extends FrameworkAbstractProcessor {
             TypeElement producerElement;
             try {
                 producerElement = (TypeElement) elm;
-                IocletElement iocletElement = parseProducer.parse(ClassElement.fromElement(processingEnv, producerElement));
+                IocletElement iocletElement = parseProducer.parse(ClassElement.of(processingEnv, producerElement));
                 createdIoclets.put(producerElement, iocletElement);
                 result = true;
             } catch (CodegenException ce) {
@@ -86,7 +87,7 @@ public class ProducersProcessor extends FrameworkAbstractProcessor {
                 logger.debug(message);
                 ce.print(processingEnv, elm);
             } catch (Exception e) {
-                String msg = ExceptionUtils.getRootCauseMessage(e);
+                String msg = getRootCauseMessage(e);
                 processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, msg);
                 if (logger.isDebugEnabled()) {
                     e.printStackTrace();
@@ -111,14 +112,14 @@ public class ProducersProcessor extends FrameworkAbstractProcessor {
         try {
             final TypeSpec typeSpec = iocletGenerator.generate(iocletElement);
             // Create class source file
-            String packageName = iocletElement.getOriginProducer().getPackageName();
-            CodegenUtils.createJavaFile(processingEnv, typeSpec, packageName, iocletElement.getOriginProducer().unwrap());
+            String packageName = iocletElement.originProducer().packageName();
+            CodegenUtils.createJavaFile(processingEnv, typeSpec, packageName, iocletElement.originProducer().unwrap());
         } catch (CodegenException ce) {
-            logger.error("Error generating ioclet: " + ExceptionUtils.getRootCauseMessage(ce));
-            ce.print(processingEnv, Optional.ofNullable(iocletElement).map(IocletElement::getOriginProducer).map(ClassElement::unwrap).orElse(null));
+            logger.error("Error generating ioclet: " + getRootCauseMessage(ce));
+            ce.print(processingEnv, Optional.ofNullable(iocletElement).map(IocletElement::originProducer).map(ClassElement::unwrap).orElse(null));
             throw ce;
         } catch (Exception e) {
-            logger.debug("Error generating ioclet: " + ExceptionUtils.getRootCauseMessage(e));
+            logger.debug("Error generating ioclet: " + getRootCauseMessage(e));
             if (logger.isDebugEnabled()) {
                 e.printStackTrace();
             }

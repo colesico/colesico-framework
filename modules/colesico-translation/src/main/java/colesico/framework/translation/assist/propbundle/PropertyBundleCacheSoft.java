@@ -8,7 +8,7 @@ import java.util.concurrent.ConcurrentMap;
 public final class PropertyBundleCacheSoft implements PropertyBundleCache {
 
     private final ConcurrentMap<Key, BundleReference> bundleMap = new ConcurrentHashMap<>();
-    private final ReferenceQueue referenceQueue = new ReferenceQueue<>();
+    private final ReferenceQueue<? super PropertyBundle> referenceQueue = new ReferenceQueue<>();
     private final double cleanUpFrequency;
 
     public PropertyBundleCacheSoft(double cleanUpFrequency) {
@@ -38,7 +38,7 @@ public final class PropertyBundleCacheSoft implements PropertyBundleCache {
     public void cleanup() {
         BundleReference ref;
         while ((ref = (BundleReference) referenceQueue.poll()) != null) {
-            bundleMap.remove(ref.getKey());
+            bundleMap.remove(ref.key());
         }
     }
 
@@ -61,7 +61,7 @@ public final class PropertyBundleCacheSoft implements PropertyBundleCache {
             this.key = key;
         }
 
-        public Key getKey() {
+        public Key key() {
             return key;
         }
     }

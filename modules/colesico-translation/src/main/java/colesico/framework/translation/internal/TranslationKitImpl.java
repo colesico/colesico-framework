@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -18,17 +18,18 @@ package colesico.framework.translation.internal;
 
 
 import colesico.framework.ioc.key.StringKey;
-import colesico.framework.ioc.scope.ThreadScope;
-import colesico.framework.translation.TranslationBundle;
+import colesico.framework.ioc.scope.TaskScope;
+import colesico.framework.translation.TextFormatter;
 import colesico.framework.translation.Translatable;
+import colesico.framework.translation.TranslationBundle;
 import colesico.framework.translation.TranslationKit;
 import colesico.framework.translation.assist.propbundle.PropertyBundle;
 import colesico.framework.translation.assist.propbundle.PropertyBundleFactory;
+import jakarta.inject.Provider;
+import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.inject.Provider;
-import javax.inject.Singleton;
 import java.util.Locale;
 
 /**
@@ -41,38 +42,40 @@ public class TranslationKitImpl implements TranslationKit {
 
     protected final Logger logger = LoggerFactory.getLogger(TranslationKit.class);
 
+    protected final TaskScope taskScope;
+
     protected final Provider<Locale> localeProv;
-    protected final ThreadScope threadScope;
+    protected final PropertyBundleFactory propertyBundleFactory;
+    protected final TextFormatter formatter;
 
-    protected final PropertyBundleFactory propBundleFactory;
-
-    public TranslationKitImpl(Provider<Locale> localeProv, ThreadScope threadScope, PropertyBundleFactory propBundleFactory) {
+    public TranslationKitImpl(TaskScope taskScope, Provider<Locale> localeProv, PropertyBundleFactory propertyBundleFactory, TextFormatter formatter) {
+        this.taskScope = taskScope;
         this.localeProv = localeProv;
-        this.threadScope = threadScope;
-        this.propBundleFactory = propBundleFactory;
+        this.propertyBundleFactory = propertyBundleFactory;
+        this.formatter = formatter;
     }
 
     @Override
-    public Translatable getTranslatable(String baseName, String key) {
+    public Translatable translatable(String baseName, String key) {
         return new TranslatableImpl(this, baseName, key);
     }
 
     @Override
-    public TranslationBundle getBundle(String baseName) {
+    public TranslationBundle bundle(String baseName) {
 
         // Check thread scope for bundle
         final StringKey<TranslationBundle> scopeKey = new StringKey<>(SCOPE_KEY_PREFIX + baseName);
-        TranslationBundle translationBundle = threadScope.get(scopeKey);
+        TranslationBundle translationBundle = taskScope.get(scopeKey);
         if (translationBundle != null) {
             return translationBundle;
         }
 
-        PropertyBundle propBundle = propBundleFactory.getBundle(baseName, localeProv.get());
+        PropertyBundle propertyBundle = propertyBundleFactory.getBundle(baseName);
 
-        translationBundle = new TranslationBundleImpl(propBundle);
+        translationBundle = new TranslationBundleImpl(propertyBundle, formatter);
 
-        // Reference the bundle from thread scope to fast access in the same thread
-        threadScope.put(scopeKey, translationBundle);
+        // Reference the bundle from thread scope to  fast access in the same thread
+        taskScope.put(scopeKey, translationBundle);
 
         return translationBundle;
     }

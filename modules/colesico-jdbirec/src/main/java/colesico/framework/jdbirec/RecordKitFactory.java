@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,8 @@
 
 package colesico.framework.jdbirec;
 
-import colesico.framework.assist.StrUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import colesico.framework.assist.ExceptionUtils;
+import colesico.framework.assist.StringUtils;
 
 import java.lang.reflect.Constructor;
 
@@ -25,7 +25,7 @@ public class RecordKitFactory {
 
     public static final String KIT_IMPL_CLASS_SUFFIX = "Impl";
 
-    private static <R, K extends RecordKit<R>> K getKit(String kitClassName, String view) {
+    private static <R, K extends RecordKitApi<R>> K getKit(String kitClassName, String view) {
         try {
             Class<K> kitClass = (Class<K>) Class.forName(kitClassName);
             Constructor<K> constructor = kitClass.getConstructor();
@@ -37,18 +37,18 @@ public class RecordKitFactory {
         }
     }
 
-    public static <R, K extends RecordKit<R>> K getKit(Class<K> recordKitClass) {
+    public static <R, K extends RecordKitApi<R>> K getKit(Class<K> recordKitClass) {
         String kitClassName = recordKitClass.getName() + KIT_IMPL_CLASS_SUFFIX;
-        return getKit(kitClassName, RecordView.DEFAULT_VIEW);
+        return getKit(kitClassName, RecordView.VIEW_DEFAULT);
     }
 
-    public static <R, K extends RecordKit<R>> K getKit(Class<K> recordKitClass, String view) {
+    public static <R, K extends RecordKitApi<R>> K getKit(Class<K> recordKitClass, String view) {
 
-        if (view == null || RecordView.DEFAULT_VIEW.equals(view)) {
+        if (view == null || RecordView.VIEW_DEFAULT.equals(view)) {
             return getKit(recordKitClass);
         }
 
-        String kitClassName = recordKitClass.getName() + StrUtils.firstCharToUpperCase(view) + KIT_IMPL_CLASS_SUFFIX;
+        String kitClassName = recordKitClass.getName() + StringUtils.firstCharToUpperCase(view) + KIT_IMPL_CLASS_SUFFIX;
         return getKit(kitClassName, view);
     }
 }

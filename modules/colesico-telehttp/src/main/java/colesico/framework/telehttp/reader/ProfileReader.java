@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,82 +16,78 @@
 
 package colesico.framework.telehttp.reader;
 
-import colesico.framework.http.HttpContext;
-import colesico.framework.http.HttpCookie;
 import colesico.framework.http.HttpRequest;
-import colesico.framework.profile.Profile;
-import colesico.framework.profile.teleapi.CommonProfileCreator;
-import colesico.framework.profile.teleapi.ProfileSerializer;
-import colesico.framework.telehttp.HttpTRContext;
-import colesico.framework.telehttp.HttpTeleReader;
+import colesico.framework.profile.*;
+import colesico.framework.telehttp.HttpReader;
+import colesico.framework.telehttp.HttpReadOptions;
 import colesico.framework.telehttp.assist.TeleHttpUtils;
 import colesico.framework.telehttp.writer.ProfileWriter;
-import org.apache.commons.lang3.StringUtils;
+import jakarta.inject.Inject;
+import jakarta.inject.Provider;
+import jakarta.inject.Singleton;
 
-import javax.inject.Provider;
-import javax.inject.Singleton;
-import java.util.Base64;
-import java.util.Locale;
+import java.util.*;
+
+import static colesico.framework.assist.StringUtils.isBlank;
+import static colesico.framework.telehttp.writer.ProfileWriter.LOCALE_ATTRIBUTE;
+import static colesico.framework.telehttp.writer.ProfileWriter.PROFILE_HEADER;
 
 /**
- * Default profile reader
+ * Profile default reader
  */
 @Singleton
-public class ProfileReader<C extends HttpTRContext> implements HttpTeleReader<Profile, C> {
+public class ProfileReader<P extends Profile<?>> implements HttpReader<P, HttpReadOptions> {
 
     public static final String ACCEPT_LANGUAGE_HEADER = "Accept-language";
 
-    protected final ProfileSerializer profileSerializer;
-    protected final CommonProfileCreator commonProfileCreator;
-    protected final Provider<HttpContext> httpContextProv;
+    protected final Provider<HttpRequest> httpRequest;
 
-    public ProfileReader(ProfileSerializer profileSerializer, CommonProfileCreator commonProfileCreator, Provider<HttpContext> httpContextProv) {
-        this.profileSerializer = profileSerializer;
-        this.commonProfileCreator = commonProfileCreator;
-        this.httpContextProv = httpContextProv;
-    }
-
-    protected Profile getCustomProfile(HttpRequest request) {
-
-        // Retrieve profile from http header
-        String profileValue = request.getHeaders().get(ProfileWriter.HEADER_NAME);
-        if (StringUtils.isBlank(profileValue)) {
-            // Retrieve profile from http cookie
-            HttpCookie cookie = request.getCookies().get(ProfileWriter.COOKIE_NAME);
-            if (cookie == null) {
-                return null;
-            }
-            profileValue = cookie.getValue();
-        }
-
-        if (StringUtils.isBlank(profileValue)) {
-            return null;
-        }
-
-        Base64.Decoder decoder = Base64.getDecoder();
-        byte[] profileBytes = decoder.decode(profileValue);
-
-        Profile profile = profileSerializer.deserialize(profileBytes);
-        return profile;
-    }
-
-    protected Profile getCommonProfile(HttpRequest request) {
-        String accLangs = request.getHeaders().get(ACCEPT_LANGUAGE_HEADER);
-        Locale locale = TeleHttpUtils.getAcceptedLanguage(accLangs);
-        if (locale == null) {
-            locale = Locale.getDefault();
-        }
-
-        return commonProfileCreator.createCommonProfile(locale);
+    @Inject
+    public ProfileReader(Provider<HttpRequest> httpRequest) {
+        this.httpRequest = httpRequest;
     }
 
     @Override
-    public final Profile read(C context) {
-        HttpRequest request = httpContextProv.get().getRequest();
-        Profile profile = getCustomProfile(request);
-        if (profile == null) {
-            profile = getCommonProfile(request);
-        }
-        return profile;
+    public final P read(HttpReadOptions options) {
+        HttpRequest request = httpRequest.get();
+        Map<String, String> attributes = readProfileAttributes(request);
+        return buildProfile(options, attributes, request);
     }
+
+    /**
+     * Override this method to process different profile type
+     */
+    protected P buildProfile(HttpReadOptions options, Map<String, String> attributes, HttpRequest request) {
+        var locale = readLocale(attributes, request);
+        return (P) new Profile.Default(options.metadata(), locale);
+    }
+
+    protected Locale readLocale(Map<String, String> attributes, HttpRequest request) {
+        var localeTag = attributes.get(LOCALE_ATTRIBUTE);
+        if (isBlank(localeTag)) {
+            String acceptLangs = request.headers().get(ACCEPT_LANGUAGE_HEADER);
+            Locale locale = TeleHttpUtils.acceptedLanguage(acceptLangs);
+            if (locale != null) {
+                return locale;
+            }
+            return Locale.getDefault();
+        } else {
+            return Locale.forLanguageTag(localeTag);
+        }
+    }
+
+    private static Map<String, String> readProfileAttributes(HttpRequest request) {
+        Map<String, String> attributes = new HashMap<>();
+        var profileCookie = request.cookies().get(ProfileWriter.PROFILE_COOKIE);
+        if (profileCookie != null) {
+            attributes.putAll(TeleHttpUtils.parseAttributes(profileCookie.value()));
+        }
+
+        var profileHeader = request.cookies().get(PROFILE_HEADER);
+        if (profileHeader != null) {
+            attributes.putAll(TeleHttpUtils.parseAttributes(profileHeader.value()));
+        }
+        return attributes;
+    }
+
 }

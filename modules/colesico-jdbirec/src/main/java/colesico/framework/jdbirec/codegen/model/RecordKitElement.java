@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2024 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,16 +19,10 @@ package colesico.framework.jdbirec.codegen.model;
 import colesico.framework.assist.codegen.model.ClassElement;
 import colesico.framework.assist.codegen.model.ClassType;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class RecordKitElement {
-    /**
-     * View name associated with this kit
-     */
-    private final String view;
 
     /**
      * Origin record kit interface
@@ -36,88 +30,60 @@ public class RecordKitElement {
     private final ClassElement originClass;
 
     /**
-     * Record type
+     * Class that extended by this kit implementation  (default is AbstractRecordKit)
      */
-    private final ClassType recordType;
+    private final ClassType superclass;
 
     /**
-     * Master table name associated with record of given type
+     * Record to be processed
      */
-    private final String tableName;
+    private RecordElement record;
 
     /**
-     * Table aliases to reference within sql queries
+     * Table aliases to reference within sql queries.
+     * Table aliases for the record table and joint records
      */
-    private Map<String, String> tableAliases = new HashMap<>();
+    private final Map<String, String> tableAliases = new HashMap<>();
 
     /**
      * Records to be used in the joins
      */
-    private Map<ClassType, JointRecord> jointRecords = new HashMap<>();
+    private final Map<ClassType, JointRecord> jointRecords = new HashMap<>();
 
-    /**
-     * Class that extended by this kit implementation  (default is AbstractRecordKit)
-     */
-    private ClassType extendClass;
-
-    private final CompositionElement rootComposition;
-
-    public RecordKitElement(String view, ClassElement originClass, ClassType recordType, ClassType extend, String tableName) {
-        this.view = view;
+    public RecordKitElement(ClassElement originClass, ClassType superclass) {
         this.originClass = originClass;
-        this.recordType = recordType;
-        this.extendClass = extend;
-        this.tableName = tableName;
-        this.rootComposition = new CompositionElement(this, recordType, null);
-    }
-
-    public CompositionElement getRootComposition() {
-        return rootComposition;
-    }
-
-    public ClassType getRecordType() {
-        return recordType;
-    }
-
-    public boolean hasColumn(ColumnElement columnElement) {
-        return rootComposition.hasColumn(columnElement);
-    }
-
-    public List<ColumnElement> getAllColumns() {
-        List<ColumnElement> result = new ArrayList<>();
-        rootComposition.collectSubColumns(result);
-        return result;
+        this.superclass = superclass;
     }
 
     public void addJointRecord(JointRecord rec) {
-        jointRecords.put(rec.getRecordType(), rec);
-    }
-
-    public String getTableName() {
-        return tableName;
-    }
-
-    public ClassType getExtendClass() {
-        return extendClass;
-    }
-
-    public String getView() {
-        return view;
-    }
-
-    public Map<String, String> getTableAliases() {
-        return tableAliases;
+        jointRecords.put(rec.recordType(), rec);
     }
 
     public void addTableAlias(String alias, String table) {
         tableAliases.put(alias, table);
     }
 
-    public ClassElement getOriginClass() {
+    public void setRecord(RecordElement record) {
+        this.record = record;
+    }
+
+    public ClassElement originClass() {
         return originClass;
     }
 
-    public Map<ClassType, JointRecord> getJointRecords() {
+    public ClassType superclass() {
+        return superclass;
+    }
+
+    public RecordElement record() {
+        return record;
+    }
+
+    public Map<String, String> tableAliases() {
+        return tableAliases;
+    }
+
+    public Map<ClassType, JointRecord> jointRecords() {
         return jointRecords;
     }
 }

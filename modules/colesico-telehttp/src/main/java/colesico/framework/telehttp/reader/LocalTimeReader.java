@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -17,22 +17,23 @@
 package colesico.framework.telehttp.reader;
 
 import colesico.framework.teleapi.TeleException;
-import colesico.framework.telehttp.HttpTRContext;
-import colesico.framework.telehttp.OriginFactory;
-import colesico.framework.telehttp.OriginTeleReader;
+import colesico.framework.telehttp.HttpReadOptions;
+import colesico.framework.telehttp.origin.OriginFactory;
 import colesico.framework.telehttp.t9n.Messages;
-import org.apache.commons.lang3.StringUtils;
 
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+
+import static colesico.framework.assist.StringUtils.isBlank;
 
 /**
  * @author Vladlen Larionov
  */
 @Singleton
-public final class LocalTimeReader<C extends HttpTRContext> extends OriginTeleReader<LocalTime,C> {
+public final class LocalTimeReader extends OriginReader<LocalTime, HttpReadOptions> {
 
     private static final DateTimeFormatter dtf = DateTimeFormatter.ofPattern("HH:mm:ss");
     private final Messages messages;
@@ -44,15 +45,15 @@ public final class LocalTimeReader<C extends HttpTRContext> extends OriginTeleRe
     }
 
     @Override
-    public LocalTime read(C ctx) {
+    public LocalTime read(HttpReadOptions options) {
         try {
-            String val = readString(ctx);
-            if (StringUtils.isEmpty(val)) {
+            String val = readString(options);
+            if (isBlank(val)) {
                 return null;
             }
             return LocalTime.parse(val, dtf);
         } catch (Exception ex) {
-            throw new TeleException(messages.invalidDateFormat(ctx.getParamName()));
+            throw new TeleException(messages.invalidDateFormat(options.paramName()));
         }
     }
 }

@@ -1,31 +1,53 @@
-/*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *     http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- */
-
 package colesico.framework.resource;
 
 import colesico.framework.config.ConfigModel;
 import colesico.framework.config.ConfigPrototype;
-import colesico.framework.resource.internal.RewriterRegistryImpl;
+import colesico.framework.resource.internal.PrefixSubstitutor;
 
 @ConfigPrototype(model = ConfigModel.POLYVARIANT)
 abstract public class ResourceOptionsPrototype {
 
     /**
-     * Setup path rewriters
+     * To use in code generators
      */
-    abstract public void setupRewriters(RewriterRegistry registry);
+    public static final String CONFIGURE_METHOD = "configure";
 
+    abstract public void configure(Options options);
+
+    /**
+     * Settings for {@link PrefixSubstitutor}.
+     * It rewrites the resource name by a partial prefix match.
+     * E.g for the rewriting  '/etc/srv'->'/foo'   resource name '/etc/srv/generator/x' will be rewritten to  '/foo/generator/x'
+     */
+    public interface Options {
+
+        /**
+         * Specify resource name prefix rewritings
+         *
+         * @param phase            supported phases: {@link Phase#BEFORE_LOCALIZE}, {@link Phase#AFTER_LOCALIZE}
+         * @param originPrefix example:  "bar", "foo/dummy", "root/dir/subdir"
+         * @param targetPrefix example:  "module", "module/dir"
+         */
+        Options substitution(String originPrefix, String targetPrefix, Phase phase);
+
+        default Options substitution(String originPrefix, String targetPrefix) {
+            return substitution(originPrefix, targetPrefix, Phase.BEFORE_LOCALIZE);
+        }
+    }
+
+    /**
+     *
+     */
+    public enum Phase {
+
+        /**
+         * Phase before base name localized
+         */
+        BEFORE_LOCALIZE,
+
+        /**
+         * Phase after base name localized
+         */
+        AFTER_LOCALIZE
+    }
 }

@@ -1,13 +1,13 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2026 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
  * You may obtain a copy of the License at
  *
- *     http://www.apache.org/licenses/LICENSE-2.0
+ *     http://apache.org
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -17,99 +17,100 @@
 package colesico.framework.telehttp.assist;
 
 import colesico.framework.http.*;
-import colesico.framework.service.ApplicationException;
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.telehttp.HttpTeleException;
+import colesico.framework.telehttp.result.AbstractHttpResult;
 
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
+
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.Base64;
-import java.util.Random;
+import java.util.Set;
 
+import static colesico.framework.assist.StringUtils.isBlank;
+
+/**
+ * CSRF protector tailored for up-to-date web environments.
+ * It relies entirely on strict origin verification (Origin and Referer headers).
+ * This approach eliminates the need for token generation or Double Submit Cookie patterns,
+ * allowing standard HTML forms to work seamlessly out-of-the-box, provided that
+ * main session cookies are properly configured with the 'SameSite=Lax' or 'Strict' attribute.
+ */
 @Singleton
-public class CSRFProtector<V> {
+public class CSRFProtector {
 
-    public static final String ORIGIN_HEADER = "Origin";
-    public static final String REFERER_HEADER = "Referer";
-    public static final String CSRF_HEADER = "X-CSRF-Token";
-    public static final String CSRF_COOKIE = "XSRF-Token";
+    public static final String ORIGIN_HEADER = "origin";
+    public static final String REFERER_HEADER = "referer";
 
-    protected final CookieFactory cookieFactory;
+    public static final String REFERER_POLICY_HEADER = "referrer-policy";
+    public static final String REFERER_POLICY_HEADER_VALUE = "strict-origin-when-cross-origin";
 
-    private static final Random random = new Random();
+    // Safe HTTP methods per RFC 7231 that must not alter server state
+    private static final Set<String> UNSAFE_METHODS = Set.of("POST", "PUT", "DELETE", "PATCH");
 
-    public CSRFProtector(CookieFactory cookieFactory) {
-        this.cookieFactory = cookieFactory;
+
+    /**
+     * Verifies the source of the request to prevent Cross-Site Request Forgery.
+     * Validates that the request originates from the exact same host.
+     * Throws a RuntimeException if a mismatch is detected or required headers are missing.
+     */
+    public void check(HttpRequest request) {
+        // Skip safe HTTP methods (GET, HEAD, OPTIONS) as they are idempotent
+        if (!UNSAFE_METHODS.contains(request.method().name().toUpperCase())) {
+            return;
+        }
+
+        String requestHost = requestedHostName(request);
+        if ("localhost".equals(requestHost)) {
+            return;
+        }
+
+        // Strict source verification (Origin / Referer)
+        // Browsers automatically set these headers for cross-origin unsafe requests, and they cannot be spoofed via JS.
+        String originHeader = request.headers().get(ORIGIN_HEADER);
+        if (originHeader != null) {
+            String host = hostFromUrl(originHeader);
+            if (!requestHost.equals(host)) {
+                throw new HttpTeleException("CSRF Blocked: Origin host mismatch. Expected: " + requestHost + ", Got: " + host, 403);
+            }
+        } else {
+            String refererHeader = request.headers().get(REFERER_HEADER);
+            if (refererHeader != null) {
+                String host = hostFromUrl(refererHeader);
+                if (!requestHost.equals(host)) {
+                    throw new HttpTeleException("CSRF Blocked: Referer host mismatch. Expected: " + requestHost + ", Got: " + host, 403);
+                }
+            } else {
+                // If both headers are missing on an unsafe method, it indicates a direct security violation or a legacy bot.
+                throw new HttpTeleException("CSRF Blocked: Both Origin and Referer headers are missing for an unsafe state-changing request.", 403);
+            }
+        }
     }
 
-    protected static String getRequestedHostName(HttpRequest request) {
-        return request.getHost();
+    /**
+     * Appends essential security headers to the response builder.
+     * Ensures that the browser retains the Origin header while protecting user privacy during cross-origin navigation.
+     */
+    public AbstractHttpResult.Builder addMetadata(AbstractHttpResult.Builder responseBuilder) {
+        responseBuilder
+                .header(REFERER_POLICY_HEADER, REFERER_POLICY_HEADER_VALUE);
+        return responseBuilder;
     }
 
-    protected static String getHostFromUrl(String url) {
-        if (StringUtils.isBlank(url)) {
+    protected static String requestedHostName(HttpRequest request) {
+        return request.host();
+    }
+
+    protected static String hostFromUrl(String url) {
+        if (isBlank(url)) {
             return null;
         }
         URI uri;
         try {
             uri = new URI(url);
         } catch (URISyntaxException e) {
-            throw new RuntimeException("Invalid url:" + url);
+            throw new HttpTeleException("Invalid url structure: " + url, 500);
         }
         return uri.getHost();
     }
 
-    /**
-     * CSRF protection
-     */
-    public void check(HttpRequest request) {
-
-        // Skip GET requests for referer check
-        if (HttpMethod.HTTP_METHOD_GET.equals(request.getRequestMethod())) {
-            return;
-        }
-
-        // Check ORIGIN Http Header
-        String requestHost = getRequestedHostName(request);
-        String originHeader = request.getHeaders().get(ORIGIN_HEADER);
-        if (originHeader != null) {
-            String host = getHostFromUrl(originHeader);
-            if (!requestHost.equals(host)) {
-                throw new ApplicationException("Origin host mismatch:" + host + "->" + requestHost);
-            }
-            return;
-        }
-
-        // Check REFERER Http Header
-        String refererHeader = request.getHeaders().get(REFERER_HEADER);
-        if (refererHeader != null) {
-            String host = getHostFromUrl(refererHeader);
-            if (!requestHost.equals(host)) {
-                throw new ApplicationException("Referer host mismatch:" + host + "->" + requestHost);
-            }
-            return;
-        }
-
-        // Check Double submit token
-        HttpCookie cookie = request.getCookies().get(CSRF_COOKIE);
-        if (cookie == null) {
-            return;
-        }
-
-        String csrfCookieToken = cookie.getValue();
-        String csrfHeaderToken = request.getHeaders().get(CSRF_HEADER);
-
-        if (!StringUtils.equals(csrfCookieToken, csrfHeaderToken)) {
-            throw new ApplicationException("CSRF token mismatch:" + csrfCookieToken + " != " + csrfHeaderToken);
-        }
-    }
-
-    public String sendToken(HttpResponse response) {
-        byte[] tokenBytes = new byte[32];
-        random.nextBytes(tokenBytes);
-        String tokenStr = Base64.getEncoder().encodeToString(tokenBytes);
-        HttpCookie cookie = cookieFactory.create(CSRF_COOKIE, tokenStr);
-        response.setCookie(cookie);
-        return tokenStr;
-    }
 }

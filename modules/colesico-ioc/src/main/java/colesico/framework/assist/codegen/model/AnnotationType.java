@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -44,7 +44,7 @@ public class AnnotationType extends ParserType {
         return new AnnotationElement(processingEnv, (TypeElement) originAnnotation.getAnnotationType().asElement());
     }
 
-    public AnnotationValue getValue(String fieldName) {
+    public AnnotationValue value(String fieldName) {
         for (Map.Entry<? extends ExecutableElement, ? extends AnnotationValue> entry : originAnnotation.getElementValues().entrySet()) {
             if (fieldName.equals(entry.getKey().getSimpleName().toString())) {
                 return entry.getValue();
@@ -53,7 +53,7 @@ public class AnnotationType extends ParserType {
         return null;
     }
 
-    public Map<? extends ExecutableElement, ? extends AnnotationValue> getValuesWithDefaults() {
+    public Map<? extends ExecutableElement, ? extends AnnotationValue> valuesWithDefaults() {
         Map<ExecutableElement, AnnotationValue> valMap = new HashMap<>();
         if (originAnnotation.getElementValues() != null) {
             valMap.putAll(originAnnotation.getElementValues());

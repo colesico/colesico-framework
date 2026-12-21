@@ -4,14 +4,10 @@ import colesico.framework.assist.codegen.CodegenUtils;
 import colesico.framework.assist.codegen.FrameworkAbstractGenerator;
 import colesico.framework.assist.codegen.model.MethodElement;
 import colesico.framework.beanvalidation.BeanValidatorBuilder;
-import colesico.framework.beanvalidation.codegen.model.ValidateWithBuilderElement;
-import colesico.framework.beanvalidation.codegen.model.ValidatedBeanElement;
-import colesico.framework.beanvalidation.codegen.model.ValidatedPropertyElement;
-import colesico.framework.beanvalidation.codegen.model.ValidatorBuilderElement;
+import colesico.framework.beanvalidation.codegen.model.*;
 import colesico.framework.dslvalidator.Command;
-import colesico.framework.dslvalidator.ValidationContext;
-import colesico.framework.dslvalidator.builder.FlowControlBuilder;
-import com.squareup.javapoet.*;
+import colesico.framework.dslvalidator.builder.FieldReference;
+import com.palantir.javapoet.*;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Modifier;
@@ -23,7 +19,6 @@ import java.util.List;
  */
 public class ValidatorBuilderGenerator extends FrameworkAbstractGenerator {
 
-
     protected TypeSpec.Builder classBuilder;
     protected ValidatorBuilderElement builderElement;
 
@@ -31,82 +26,95 @@ public class ValidatorBuilderGenerator extends FrameworkAbstractGenerator {
         super(processingEnv);
     }
 
+    private void generateFieldReferences(ValidatorBuilderElement validationBuilder) {
 
-    private void generateValidateMethod(ValidatedPropertyElement propertyElm) {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(propertyElm.getMethodName());
+        for (ValidateElement validation : validationBuilder.validations()) {
 
-        if (propertyElm.getValidateWithBuilder() == null) {
-            mb.addModifiers(Modifier.ABSTRACT);
+            TypeName refType = ParameterizedTypeName.get(
+                    ClassName.get(FieldReference.class),
+                    TypeName.get(validationBuilder.parentBean().originType().unwrap()),
+                    TypeName.get(validation.fieldType())
+            );
+
+            FieldSpec.Builder refField = FieldSpec.builder(refType, validation.filedReferenceName(), Modifier.PUBLIC, Modifier.STATIC, Modifier.FINAL);
+            refField.initializer("new $T($S,$T::$N)",
+                    refType,
+                    validation.subject(),
+                    TypeName.get(validationBuilder.parentBean().originType().unwrap()),
+                    validation.fieldGetterName()
+            );
+
+            classBuilder.addField(refField.build());
         }
+    }
 
+    private void generateValidateBeanMethod(BeanValidateElement validation) {
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(validation.validationMethodName());
         mb.addModifiers(Modifier.PROTECTED);
-        TypeName returnType = ParameterizedTypeName.get(ClassName.get(Command.class), TypeName.get(propertyElm.getPropertyType()));
+        TypeName returnType = ParameterizedTypeName.get(ClassName.get(Command.class), TypeName.get(validation.fieldType()));
         mb.returns(returnType);
-        mb.addJavadoc("Validate $N", propertyElm.getPropertyName());
+        mb.addJavadoc("Validate $N", validation.fieldName());
 
-        if (propertyElm.getValidateWithBuilder() != null) {
-            ValidateWithBuilderElement vab = propertyElm.getValidateWithBuilder();
-
-            String groupCmd = vab.isOptional() ? FlowControlBuilder.OPTIONAL_GROUP_METHOD : FlowControlBuilder.MANDATORY_GROUP_METHOD;
-
-            // return optional(validatorBuilderField1.commands())
-            // return mandatory(validatorBuilderField1.commands())
-            mb.addStatement("return $N($N.$N())", groupCmd, vab.validatorFieldName(), BeanValidatorBuilder.COMMANDS_METHOD);
-        }
-
-        classBuilder.addMethod(mb.build());
-    }
-
-    private void generateVerifyMethod(ValidatedPropertyElement propertyElm) {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(propertyElm.getMethodName());
-        mb.addModifiers(Modifier.ABSTRACT, Modifier.PROTECTED);
-        mb.returns(TypeName.VOID);
-        TypeName paramType = ParameterizedTypeName.get(ClassName.get(ValidationContext.class), TypeName.get(propertyElm.getPropertyType()));
-        mb.addParameter(paramType, "ctx", Modifier.FINAL);
-        mb.addJavadoc("Verify $N", propertyElm.getPropertyName());
+        // return mandatory(builderPrototypeField1.validation())
+        mb.addStatement("return $N.$N()", validation.validatorBuilderFieldName(), BeanValidatorBuilder.VALIDATION_METHOD);
         classBuilder.addMethod(mb.build());
     }
 
 
-    private void generatePropertyValidationMethods(ValidatorBuilderElement builderElement) {
-        for (ValidatedPropertyElement propertyElm : builderElement.getProperties()) {
-            if (propertyElm.getVerifier()) {
-                generateVerifyMethod(propertyElm);
-            } else {
-                generateValidateMethod(propertyElm);
+    private void generatePropertyValidationMethods(ValidatorBuilderElement validatorBuilder) {
+        for (ValidateElement validation : validatorBuilder.validations()) {
+            if (validation instanceof BeanValidateElement bve) {
+                generateValidateBeanMethod(bve);
             }
         }
     }
 
-    private void generateCommandsMethod(ValidatorBuilderElement builderElement) {
-        MethodSpec.Builder mb = MethodSpec.methodBuilder(builderElement.getCommandsMethodName());
+    private void generateSubjectMethod(ValidatorBuilderElement validatorBuilder) {
+        if (validatorBuilder.subject() != null) {
+            MethodSpec.Builder mb = MethodSpec.methodBuilder(BeanValidatorBuilder.SUBJECT_METHOD);
+            mb.addAnnotation(Override.class);
+            mb.returns(ClassName.get(String.class));
+            mb.addModifiers(Modifier.PUBLIC);
+            mb.addStatement("return $S", validatorBuilder.subject());
+            classBuilder.addMethod(mb.build());
+        }
+    }
+
+    private void generateRootValidationMethod(ValidatorBuilderElement validatorBuilder) {
+        MethodSpec.Builder mb = MethodSpec.methodBuilder(BeanValidatorBuilder.VALIDATION_METHOD);
         mb.addModifiers(Modifier.PUBLIC);
         mb.addAnnotation(Override.class);
-        mb.returns(ArrayTypeName.of(ClassName.get(Command.class)));
+
+        TypeName returnsTypeName = ParameterizedTypeName.get(
+                ClassName.get(Command.class),
+                TypeName.get(validatorBuilder.parentBean().originType().unwrap()));
+
+        mb.returns(returnsTypeName);
 
         CodeBlock.Builder cb = CodeBlock.builder();
-        cb.add("return this.<$T>$N(\n",
-                TypeName.get(builderElement.getParentBean().getOriginType().unwrap()),
-                BeanValidatorBuilder.COMMANDS_METHOD
-        );
+
+        cb.add("return $N(\n", validatorBuilder.command());
         cb.indent();
         int i = 0;
-        for (ValidatedPropertyElement propertyElement : builderElement.getProperties()) {
-            // field("name1", v->v.getField1(),
-            cb.add("$N( $S, v->v.$N(), ", FlowControlBuilder.FIELD_METHOD, propertyElement.getSubject(), propertyElement.getPropertyGetterName());
-            if (propertyElement.getVerifier()) {
-                // this::verifyField1
-                cb.add("this::$N", propertyElement.getMethodName());
+        for (ValidateElement validation : validatorBuilder.validations()) {
+            // map(FIELD_REF,
+            cb.add("$N($N, ", validation.mapper(), validation.filedReferenceName());
+            if (validation instanceof ValueValidateElement propertyValidation) {
+                if (propertyValidation.verifier()) {
+                    // this::verifyField1
+                    cb.add("this::$N", validation.validationMethodName());
+                } else {
+                    // validateField1()
+                    cb.add("$N()", validation.validationMethodName());
+                }
             } else {
-                // validateField1()
-                cb.add("$N()", propertyElement.getMethodName());
+                cb.add("$N()", validation.validationMethodName());
             }
             cb.add(")");
-            if (++i < builderElement.getProperties().size()) {
+            if (++i < validatorBuilder.validations().size()) {
                 cb.add(",");
             }
             cb.add("\n");
-
         }
         cb.unindent();
         cb.add(");\n");
@@ -116,9 +124,9 @@ public class ValidatorBuilderGenerator extends FrameworkAbstractGenerator {
     }
 
 
-    private void generateProxyConstructors(ValidatorBuilderElement builderElement) {
+    private void generateProxyConstructors(ValidatorBuilderElement validatorBuilder) {
 
-        List<MethodElement> constructors = builderElement.getExtendsClass().asClassElement().getConstructorsFiltered(
+        List<MethodElement> constructors = validatorBuilder.superclass().asClassElement().constructorsFiltered(
                 c -> c.unwrap().getModifiers().contains(Modifier.PUBLIC)
         );
 
@@ -126,56 +134,57 @@ public class ValidatorBuilderGenerator extends FrameworkAbstractGenerator {
             MethodSpec.Builder constructorBuilder = CodegenUtils.createProxyMethodBuilder(
                     constructor, null, null, false
             );
-            CodeBlock sucall = CodegenUtils.generateSuperMethodCall(constructor, null, null);
-            constructorBuilder.addCode(sucall);
+            CodeBlock suCall = CodegenUtils.generateSuperMethodCall(constructor, null, null);
+            constructorBuilder.addCode(suCall);
 
             // Generate extra params
-            for (ValidatedPropertyElement vpe : builderElement.getProperties()) {
-                if (vpe.getValidateWithBuilder() == null) {
-                    continue;
+            for (ValidateElement validation : validatorBuilder.validations()) {
+                if (validation instanceof BeanValidateElement beanValidation) {
+                    TypeName builderType = ClassName.bestGuess(beanValidation.fieldValidatorBuilder().superclass().name());
+                    String builderVarName = beanValidation.validatorBuilderFieldName();
+                    constructorBuilder.addParameter(builderType, builderVarName, Modifier.FINAL);
+                    constructorBuilder.addStatement("this.$N = $N", builderVarName, builderVarName);
                 }
-                TypeName builderType = ClassName.bestGuess(vpe.getValidateWithBuilder().getBuilderClass());
-                String builderVarName = vpe.getValidateWithBuilder().validatorFieldName();
-                constructorBuilder.addParameter(builderType, builderVarName, Modifier.FINAL);
-                constructorBuilder.addStatement("this.$N = $N", builderVarName, builderVarName);
             }
 
             classBuilder.addMethod(constructorBuilder.build());
         }
     }
 
-    private void generateValidatorBuildersFields() {
-        for (ValidatedPropertyElement vpe : builderElement.getProperties()) {
-            if (vpe.getValidateWithBuilder() == null) {
-                continue;
+    private void generateBuildersFields() {
+        for (ValidateElement validations : builderElement.validations()) {
+            if (validations instanceof BeanValidateElement beanValidation) {
+                TypeName builderType = ClassName.bestGuess(beanValidation.fieldValidatorBuilder().superclass().name());
+                String builderVarName = beanValidation.validatorBuilderFieldName();
+                FieldSpec.Builder fb = FieldSpec.builder(builderType, builderVarName, Modifier.PROTECTED, Modifier.FINAL);
+                fb.addJavadoc(" Validator Builder for " + validations.fieldName());
+                classBuilder.addField(fb.build());
             }
-            TypeName builderType = ClassName.bestGuess(vpe.getValidateWithBuilder().getBuilderClass());
-            String builderVarName = vpe.getValidateWithBuilder().validatorFieldName();
-            FieldSpec.Builder fb = FieldSpec.builder(builderType, builderVarName, Modifier.PROTECTED, Modifier.FINAL);
-            fb.addJavadoc(" Validator Builder for " + vpe.getPropertyName());
-            classBuilder.addField(fb.build());
         }
     }
 
-    public void generate(ValidatedBeanElement beanElm) {
-        for (ValidatorBuilderElement builderElm : beanElm.getBuilders()) {
+    public void generate(BeanElement validatedBean) {
+        for (ValidatorBuilderElement validatorBuilder : validatedBean.validatorBuilders()) {
 
-            this.builderElement = builderElm;
+            this.builderElement = validatorBuilder;
 
-            this.classBuilder = TypeSpec.classBuilder(builderElm.getClassName());
+            this.classBuilder = TypeSpec.classBuilder(validatorBuilder.builderClassSimpleName());
+            classBuilder.addModifiers(Modifier.PUBLIC);
 
-            classBuilder.addModifiers(Modifier.ABSTRACT, Modifier.PUBLIC);
+            TypeName superClassName = ClassName.get(validatorBuilder.superclass().unwrap());
+            classBuilder.superclass(superClassName);
 
-            classBuilder.superclass(TypeName.get(builderElm.getExtendsClass().unwrap()));
+            classBuilder.addJavadoc("Validator Builder");
 
-            classBuilder.addJavadoc("Validator Builder Prototype\nExtend this class to implement validation methods");
+            generateFieldReferences(validatorBuilder);
+            generateBuildersFields();
+            generateProxyConstructors(validatorBuilder);
+            generatePropertyValidationMethods(validatorBuilder);
+            generateSubjectMethod(validatorBuilder);
+            generateRootValidationMethod(validatorBuilder);
 
-            generateValidatorBuildersFields();
-            generateProxyConstructors(builderElm);
-            generatePropertyValidationMethods(builderElm);
-            generateCommandsMethod(builderElm);
-
-            CodegenUtils.createJavaFile(processingEnv, classBuilder.build(), builderElm.getPackageName(), builderElm.getParentBean().getOriginType().asTypeElement());
+            CodegenUtils.createJavaFile(processingEnv, classBuilder.build(), validatorBuilder.packageName(), validatorBuilder.parentBean().originType().asTypeElement());
         }
+
     }
 }

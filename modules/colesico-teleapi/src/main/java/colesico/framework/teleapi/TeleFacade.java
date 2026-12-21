@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,41 +16,40 @@
 
 package colesico.framework.teleapi;
 
-import javax.inject.Provider;
+import jakarta.inject.Provider;
 
 /**
- * Unified facade for tele-method invocations.
+ * Unified facade for tele-command invocations.
  *
- * @param <T> target to be invoked (usually a service)
- * @param <D> tele-driver that is serving tele-invocation
- * @param <L> ligature - a tele-methods bindings to tele-protocol data
+ * @param <T> Target whose method will be invoked (usually a service)
+ * @param <C> Tele-commands registry (references to target methods)
  */
-abstract public class TeleFacade<T, D extends TeleDriver, L> {
+abstract public class TeleFacade<T, C extends TeleFacade.CommandsRegistry> {
 
     public static final String TELE_FACADE_SUFFIX = "Facade";
-    public static final String TELE_DRIVER_FIELD = "teleDriver";
-    public static final String TARGET_PROV_FIELD = "targetProv";
-    public static final String GET_LIGATURE_METHOD = "getLigature";
+    public static final String TARGET_PROV_FIELD = "targetProvider";
+    public static final String COMMANDS_REGISTRY_METHOD = "commands";
 
     /**
-     * Tele-driver
+     * An object whose method will be invoked, typically, this is a service object.
      */
-    protected final D teleDriver;
+    protected final Provider<T> targetProvider;
 
-    /**
-     * Target provider.
-     * Target - this is an object whose method will be invoked.
-     * Typically this is a service object.
-     */
-    protected final Provider<T> targetProv;
-
-    public TeleFacade(Provider<T> targetProv, D teleDriver) {
-        this.teleDriver = teleDriver;
-        this.targetProv = targetProv;
+    public TeleFacade(Provider<T> targetProvider) {
+        this.targetProvider = targetProvider;
     }
 
     /**
-     * Returns binding between actual tele-facade methods and tele-protocol data that points to the tele-methods
+     * Tele-commands registry  implemented in this tele facade.
+     * Registry entries is used to resolve target methods that are called with tele-api.
+     *
+     * @see TeleController#resolve(TeleController.Criteria)
      */
-    abstract public L getLigature();
+    abstract public C commands();
+
+    /**
+     * Marker interface for tele commands registry
+     */
+    public interface CommandsRegistry {
+    }
 }

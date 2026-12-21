@@ -1,15 +1,13 @@
 module colesico.framework.translation {
 
-    // Compile time req.
+    // Compile time
     requires static java.compiler;
-    requires static com.squareup.javapoet;
+    requires static com.palantir.javapoet;
+
+    // Inherited in client projects
+    requires transitive colesico.framework.resource;
 
     requires org.slf4j;
-
-    requires org.apache.commons.lang3;
-
-    requires transitive colesico.framework.resource;
-    //  requires transitive cache2k.api;
 
     // Exports
 

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -23,7 +23,20 @@ package colesico.framework.ioc.conditional;
 public enum Substitution {
 
     /**
-     * For replace default instances  production
+     * For stub instance production.
+     * The stub instance can be replaced with regular instances  production  or higher rank.
+     */
+    STUB(-1),
+
+    /**
+     * Regular instance production rank.
+     * This is the default rank for production where no {@link Substitute} annotation is specified.
+     */
+    REGULAR(0),
+
+    /**
+     * For replace the regular (or stub) instances  production.
+     * This is default rank for {@link Substitute} annotation
      */
     DEFAULT(1),
 
@@ -33,12 +46,12 @@ public enum Substitution {
     EXTENSION(2),
 
     /**
-     * For testing purposes
+     * Instance production for testing purposes
      */
     TEST(3);
 
     /**
-     * Substitution priority. 1 - minimum ; 3 - maximum
+     * Substitution priority (rank). (-1) - minimum ; (+3) - maximum
      */
     private final int rank;
 
@@ -46,7 +59,7 @@ public enum Substitution {
         this.rank = rank;
     }
 
-    public int getRank() {
+    public int rank() {
         return rank;
     }
 }

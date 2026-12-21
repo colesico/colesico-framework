@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -29,25 +29,26 @@ import colesico.framework.translation.TranslationDictionary;
 import colesico.framework.translation.codegen.generator.BundleGenerator;
 import colesico.framework.translation.codegen.generator.DictionaryGenerator;
 import colesico.framework.translation.codegen.generator.IocGenerator;
+import colesico.framework.translation.codegen.generator.L10nOptionsGenerator;
 import colesico.framework.translation.codegen.model.DictionaryElement;
 import colesico.framework.translation.codegen.model.DictionaryRegistry;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.element.*;
-import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
 import javax.tools.Diagnostic;
 import java.lang.annotation.Annotation;
 import java.util.List;
 import java.util.Set;
 
-public class DictionaryProcessor extends FrameworkAbstractProcessor {
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
 
+public class DictionaryProcessor extends FrameworkAbstractProcessor {
 
     protected DictionaryGenerator dictionaryGenerator;
 
     protected DictionaryRegistry dictionaryRegistry;
+    protected L10nOptionsGenerator resourceL10NOptionsGenerator;
     protected IocGenerator iocGenerator;
     protected BundleGenerator bundleGenerator;
 
@@ -56,7 +57,7 @@ public class DictionaryProcessor extends FrameworkAbstractProcessor {
     }
 
     @Override
-    protected Class<? extends Annotation>[] getSupportedAnnotations() {
+    protected Class<? extends Annotation>[] supportedAnnotations() {
         return new Class[]{Dictionary.class};
     }
 
@@ -66,6 +67,7 @@ public class DictionaryProcessor extends FrameworkAbstractProcessor {
         this.iocGenerator = new IocGenerator(processingEnv);
         this.bundleGenerator = new BundleGenerator(processingEnv);
         this.dictionaryRegistry = new DictionaryRegistry(processingEnv);
+        this.resourceL10NOptionsGenerator = new L10nOptionsGenerator(processingEnv);
     }
 
     @Override
@@ -80,15 +82,16 @@ public class DictionaryProcessor extends FrameworkAbstractProcessor {
             try {
                 beanDefinitionElement = (TypeElement) elm;
                 logger.debug("Processing dictionary bean: " + beanDefinitionElement.asType().toString());
-                DictionaryElement dictionaryBeanElement = parseDictionaryFacade(ClassElement.fromElement(processingEnv, beanDefinitionElement));
+                DictionaryElement dictionaryBeanElement = parseDictionaryFacade(ClassElement.of(processingEnv, beanDefinitionElement));
                 dictionaryRegistry.register(dictionaryBeanElement);
                 dictionaryGenerator.generate(dictionaryBeanElement);
+                resourceL10NOptionsGenerator.generate(dictionaryBeanElement);
             } catch (CodegenException ce) {
                 String message = "Error processing dictionary bean '" + elm.toString() + "': " + ce.getMessage();
                 logger.debug(message);
                 ce.print(processingEnv, elm);
             } catch (Exception e) {
-                String msg = ExceptionUtils.getRootCauseMessage(e);
+                String msg = getRootCauseMessage(e);
                 processingEnv.getMessager().printMessage(Diagnostic.Kind.ERROR, msg);
                 if (logger.isDebugEnabled()) {
                     e.printStackTrace();
@@ -109,7 +112,7 @@ public class DictionaryProcessor extends FrameworkAbstractProcessor {
         DictionaryElement dictionaryBeanElement = new DictionaryElement(dictionaryBeanInterface);
 
 
-        List<MethodElement> methods = dictionaryBeanInterface.getMethodsFiltered(
+        List<MethodElement> methods = dictionaryBeanInterface.methodsFiltered(
                 m -> !m.unwrap().getModifiers().contains(Modifier.DEFAULT) &&
                         CodegenUtils.isAssignable(String.class, m.unwrap().getReturnType(), processingEnv)
         );
@@ -122,15 +125,15 @@ public class DictionaryProcessor extends FrameworkAbstractProcessor {
             dictionaryBeanElement.addTranslationMethod(method);
 
             // Find translations
-            List<AnnotationType> annList = method.getAnnotationTypes();
+            List<AnnotationType> annList = method.annotationTypes();
             for (AnnotationType ann : annList) {
-                AnnotationAssist<Translation> translationAnn = ann.asElement().getAnnotation(Translation.class);
+                AnnotationAssist<Translation> translationAnn = ann.asElement().annotation(Translation.class);
                 if (translationAnn == null) {
                     continue;
                 }
-                String localeKey = translationAnn.unwrap().value();
-                AnnotationValue value = ann.getValue("value");
-                dictionaryBeanElement.addTranslation(method, localeKey, value.getValue().toString());
+                String languageTag = translationAnn.unwrap().value();
+                AnnotationValue value = ann.value("value");
+                dictionaryBeanElement.addTranslation(method, languageTag, value.getValue().toString());
             }
 
         }

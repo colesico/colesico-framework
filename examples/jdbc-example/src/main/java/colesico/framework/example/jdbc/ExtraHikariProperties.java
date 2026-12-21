@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,7 +26,7 @@ import colesico.framework.hikaricp.HikariProperties;
 public class ExtraHikariProperties extends HikariProperties {
 
     @Override
-    protected String getFileName() {
+    protected String fileName() {
         return "extra-hikari.properties";
     }
 }

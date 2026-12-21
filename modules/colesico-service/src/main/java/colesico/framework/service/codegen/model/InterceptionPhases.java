@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,72 +18,115 @@ package colesico.framework.service.codegen.model;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
- * Interception phases
+ * Interception phases in execution order.
+ * Higher in the list means more "outer" (wraps subsequent phases).
  */
 public final class InterceptionPhases {
+
     /**
      * Common purpose initial phase
      */
     public static final String BOOTSTRAP = "BOOTSTRAP";
 
     /**
-     * Logging phase
+     * Error handling and transformation
+     */
+    public static final String ERRORS = "ERRORS";
+
+    /**
+     * Global logging/tracing of the request execution
      */
     public static final String LOGGING = "LOGGING";
 
     /**
-     * Transaction control phase
+     * SLA, Latency, Throughput metrics
      */
-    public static final String TRANSACTION = "TRANSACTION";
+    public static final String METRICS = "METRICS";
 
     /**
-     * Authorization control phase
+     * Request frequency control
+     */
+    public static final String RATE_LIMITING = "RATE_LIMITING";
+
+    /**
+     * RPC protocol mapping: unmarshals invocation arguments from the DataPort
+     * and marshals the execution result back.
+     *
+     * @see colesico.framework.teleapi.dataport.DataPort
+     */
+    public static final String TELE_DATA_MAPPING = "TELE_DATA_MAPPING";
+
+    /**
+     * Client identity verification
+     */
+    public static final String AUTHENTICATION = "AUTHENTICATION";
+
+    /**
+     * Permission and access control
      */
     public static final String AUTHORIZATION = "AUTHORIZATION";
 
     /**
-     * Parameters validation phase
+     * Input parameters validation (prevents unnecessary cache lookups)
      */
     public static final String VALIDATION = "VALIDATION";
 
     /**
-     * Method invocation result caching phase
+     * Method result caching
      */
     public static final String CACHING = "CACHING";
 
     /**
-     * Resource initialization phase  (db connection)
+     * Fault tolerance: circuit breaker and retries
+     */
+    public static final String CIRCUIT_BREAKER = "CIRCUIT_BREAKER";
+
+    /**
+     * Database transaction management
+     */
+    public static final String TRANSACTION = "TRANSACTION";
+
+    /**
+     * Resource management (DB connections, handles, sessions)
      */
     public static final String RESOURCES = "RESOURCES";
 
     /**
-     * Common purpose phase just before target method been invoked
+     * Common purpose phase just before target method invocation
      */
     public static final String PREPROCESS = "PREPROCESS";
 
-    private List<String> phaseOrder;
+
+    private final List<String> phaseOrder;
 
     public InterceptionPhases() {
-        // Set default invocation phases
         phaseOrder = new ArrayList<>();
+
         phaseOrder.add(BOOTSTRAP);
+        phaseOrder.add(ERRORS);
         phaseOrder.add(LOGGING);
-        phaseOrder.add(TRANSACTION);
+        phaseOrder.add(METRICS);
+        phaseOrder.add(RATE_LIMITING);
+        phaseOrder.add(TELE_DATA_MAPPING);
+        phaseOrder.add(AUTHENTICATION);
         phaseOrder.add(AUTHORIZATION);
         phaseOrder.add(VALIDATION);
         phaseOrder.add(CACHING);
+        phaseOrder.add(CIRCUIT_BREAKER);
+        phaseOrder.add(TRANSACTION);
         phaseOrder.add(RESOURCES);
         phaseOrder.add(PREPROCESS);
     }
 
-    public List<String> getPhaseOrder() {
+    public List<String> phaseOrder() {
         return Collections.unmodifiableList(phaseOrder);
     }
 
     public boolean checkPhaseExists(String phase) {
-        return phaseOrder.indexOf(phase) >= 0;
+        return phaseOrder.contains(phase);
     }
 
     public void addPhaseAfter(String existingPhase, String newPhase) {
@@ -98,13 +141,31 @@ public final class InterceptionPhases {
         phaseOrder.add(phaseIndex, newPhase);
     }
 
-    private void checkAddPhase(String exisingPhase, String newPhase) {
+    public void addPhaseFirst(String newPhase) {
+        Objects.requireNonNull(newPhase, "New phase cannot be null");
         if (checkPhaseExists(newPhase)) {
             throw new RuntimeException("Interception phase already exists: " + newPhase);
         }
-        if (!checkPhaseExists(exisingPhase)) {
-            throw new RuntimeException("Interception doesn't  exists: " + exisingPhase);
-        }
+        phaseOrder.add(0, newPhase);
     }
 
+    public void addPhaseLast(String newPhase) {
+        Objects.requireNonNull(newPhase, "New phase cannot be null");
+        if (checkPhaseExists(newPhase)) {
+            throw new RuntimeException("Interception phase already exists: " + newPhase);
+        }
+        phaseOrder.add(newPhase);
+    }
+
+    private void checkAddPhase(String existingPhase, String newPhase) {
+        Objects.requireNonNull(existingPhase, "Existing phase cannot be null");
+        Objects.requireNonNull(newPhase, "New phase cannot be null");
+
+        if (checkPhaseExists(newPhase)) {
+            throw new RuntimeException("Interception phase already exists: " + newPhase);
+        }
+        if (!checkPhaseExists(existingPhase)) {
+            throw new RuntimeException("Interception phase doesn't exist: " + existingPhase);
+        }
+    }
 }

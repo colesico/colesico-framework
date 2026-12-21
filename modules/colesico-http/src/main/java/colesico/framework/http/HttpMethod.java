@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,7 +15,7 @@
  */
 package colesico.framework.http;
 
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.assist.StringUtils;
 
 import java.util.Objects;
 
@@ -54,12 +54,12 @@ public class HttpMethod {
 
     protected HttpMethod(String name) {
         if (StringUtils.isBlank(name)) {
-            throw new RuntimeException("HTTP method name is blank");
+            throw new RuntimeException("HTTP method name is empty");
         }
         this.name = name;
     }
 
-    public String getName() {
+    public String name() {
         return name;
     }
 

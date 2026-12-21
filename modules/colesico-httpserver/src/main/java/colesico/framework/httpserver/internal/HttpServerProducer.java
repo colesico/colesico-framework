@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,15 +18,12 @@ package colesico.framework.httpserver.internal;
 
 import colesico.framework.httpserver.DefaultErrorHandler;
 import colesico.framework.httpserver.ErrorHandler;
+import colesico.framework.ioc.conditional.Substitution;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
 
 
-
 @Producer
-@Produce(DefaultErrorHandler.class)
+@Produce(value = DefaultErrorHandler.class, keyType = ErrorHandler.class, substitute = Substitution.STUB)
 public class HttpServerProducer {
-    public ErrorHandler getDefaultErrorHandler(DefaultErrorHandler impl) {
-        return impl;
-    }
 }

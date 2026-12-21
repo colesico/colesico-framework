@@ -1,7 +1,8 @@
 module colesico.framework.example.routes {
-    requires colesico.framework.bundle.web;
-    requires colesico.framework.undertow;
-    requires java.net.http;
+
+    requires transitive colesico.framework.weblet;
+    requires transitive colesico.framework.fusionhttp;
+    requires org.slf4j;
 
     exports colesico.framework.example.routing;
     exports colesico.framework.example.routing.pkgrelative;

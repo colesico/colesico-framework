@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,104 +18,94 @@ package colesico.framework.httpserver;
 
 import colesico.framework.http.HttpContext;
 import colesico.framework.http.HttpMethod;
-import colesico.framework.http.HttpRequest;
-import colesico.framework.http.HttpResponse;
-import colesico.framework.ioc.scope.ThreadScope;
-import colesico.framework.router.ActionResolution;
-import colesico.framework.router.Router;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import colesico.framework.ioc.scope.TaskScope;
+import colesico.framework.httprouter.Router;
+import colesico.framework.httprouter.assist.UnknownRouteException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
+import java.util.Optional;
+
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
 
 /**
  * Basic abstract http request processor.
  * This class to be used for http server implementations.
  *
- * @param <C> Context to build http response and request from it
+ * @param <C> Raw context to build http response and request from it
  */
 abstract public class RequestProcessor<C> {
 
-    protected final Logger log = LoggerFactory.getLogger(HttpServer.class);
-
-    protected final ThreadScope threadScope;
+    protected final Logger log = LoggerFactory.getLogger(RequestProcessor.class);
+    protected final TaskScope taskScope;
     protected final Router router;
     protected final ErrorHandler errorHandler;
 
-
-    public RequestProcessor(ThreadScope threadScope, Router router, ErrorHandler errorHandler) {
-        this.threadScope = threadScope;
+    public RequestProcessor(TaskScope taskScope, Router router, ErrorHandler errorHandler) {
+        this.taskScope = taskScope;
         this.router = router;
         this.errorHandler = errorHandler;
     }
 
-    abstract protected HttpRequest createHttpRequest(C context);
+    abstract protected HttpContext createHttpContext(C rawContext);
 
-    abstract protected HttpResponse createHttpResponse(C context);
-
-    /**
-     * Resolve given request uri to action resolution
-     * The method isolates and handles the possible exception with an {@link ErrorHandler}.
-     * Invoker of this method should not attempt to catch exceptions from this method,
-     * but rather hang upon on a non-null {@link ActionResolution} result.
-     *
-     * @return appropriate action resolution of null if any error occurred
-     * (including {@link colesico.framework.router.UnknownRouteException})
-     */
-    protected ActionResolution resolveAction(HttpMethod requestMethod, String requestUri, C context) {
+    protected void handleRequest(C rawContext) {
         try {
-            return router.resolveAction(requestMethod, requestUri);
-        } catch (Exception e) {
-            // Init http context and perform error handling
-            threadScope.init();
-            try {
-                final HttpContext httpContext = initHttpContext(context);
-                handleException(e, httpContext);
-            } finally {
-                threadScope.destroy();
-            }
+            taskScope.forTask(() -> {
+                        var httpContext = bindHttpContext(rawContext);
+                        var invocation = resolve(httpContext);
+                        if (invocation != null) {
+                            execute(invocation, httpContext);
+                        }
+                    }
+            );
+        } catch (Throwable fatal) {
+            log.error("Fatal error during request processing: {}", fatal.getMessage());
+        }
+    }
+
+    protected Router.Invocation resolve(HttpContext httpContext) {
+        HttpMethod httpMethod = httpContext.request().method();
+        String requestUri = httpContext.request().path();
+        Optional<Router.Invocation> resolution;
+        try {
+            resolution = router.resolve(httpMethod, requestUri);
+        } catch (Throwable t) {
+            handleException(t, httpContext);
             return null;
         }
+
+        if (resolution.isEmpty()) {
+            handleException(new UnknownRouteException(httpMethod, requestUri), httpContext);
+            return null;
+        }
+
+        return resolution.get();
     }
 
     /**
-     * Performs action referenced by action resolution.
-     * The method isolates and handles the possible exception with an {@link ErrorHandler}.
+     * Override this method to custom execute invocation
      */
-    protected void performAction(ActionResolution resolution, C context) {
-        // Init http context
-        threadScope.init();
-        final HttpContext httpContext = initHttpContext(context);
+    protected void execute(Router.Invocation invocation, HttpContext httpContext) {
         try {
-            // Perform router action
-            router.performAction(resolution);
-        } catch (Exception e) {
-            handleException(e, httpContext);
-        } finally {
-            threadScope.destroy();
+            router.execute(invocation);
+        } catch (Throwable t) {
+            handleException(t, httpContext);
         }
     }
 
-    protected void handleException(Exception ex, HttpContext httpContext) {
-        log.error("Request processing error: {}", ExceptionUtils.getRootCauseMessage(ex));
-        try {
-            errorHandler.handleException(ex, httpContext);
-        } catch (Exception ex2) {
-            log.error("Handling exception error: {}", ExceptionUtils.getRootCauseMessage(ex2));
-        }
-    }
-
-    /**
-     * Creates http context instance and puts it to thread scope
-     */
-    protected HttpContext initHttpContext(C context) {
-        // Create contexts
-        HttpRequest httpRequest = createHttpRequest(context);
-        HttpResponse httpResponse = createHttpResponse(context);
-        HttpContext httpContext = new HttpContext(httpRequest, httpResponse);
-        // Put context to thread scope
-        threadScope.put(HttpContext.SCOPE_KEY, httpContext);
+    protected HttpContext bindHttpContext(C rawContext) {
+        var httpContext = createHttpContext(rawContext);
+        taskScope.put(HttpContext.SCOPE_KEY, httpContext);
         return httpContext;
     }
 
-
+    protected void handleException(Throwable t, HttpContext httpContext) {
+        log.debug("Request processing error: {}", getRootCauseMessage(t));
+        try {
+            errorHandler.handleException(t, httpContext);
+        } catch (Throwable t2) {
+            log.error("Error handler failed: {}", getRootCauseMessage(t2));
+        }
+    }
 }

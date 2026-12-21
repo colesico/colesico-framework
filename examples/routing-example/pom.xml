@@ -1,5 +1,5 @@
 <!--
-  ~ Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+  ~ Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
   ~
   ~     http://www.apache.org/licenses/LICENSE-2.0
   ~
-  ~ Unless required by applicable law or agreed to in writing, software
+  ~ Unless required by applicable law or agreed to  in writing, software
   ~ distributed under the License is distributed on an "AS IS" BASIS,
   ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   ~ See the License for the specific language governing permissions and
@@ -21,7 +21,7 @@
     <parent>
         <groupId>net.colesico.framework</groupId>
         <artifactId>colesico-framework</artifactId>
-        <version>5.3.1-SNAPSHOT</version>
+        <version>6.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
@@ -29,24 +29,36 @@
     <artifactId>routing-example</artifactId>
 
     <packaging>jar</packaging>
-    <name>Colesico example - HTTP routes</name>
+    <name>Example - Colesico HTTP Routing</name>
 
     <properties>
     </properties>
 
     <dependencies>
-        <!-- Colesico web bundle -->
+        <!-- Colesico common http -->
         <dependency>
             <groupId>net.colesico.framework</groupId>
-            <artifactId>colesico-bundle-web</artifactId>
+            <artifactId>colesico-weblet</artifactId>
             <version>${project.version}</version>
         </dependency>
 
-        <!-- Colesico undertow integration -->
+        <!-- Colesico Fusion Auth HTTP integration -->
         <dependency>
             <groupId>net.colesico.framework</groupId>
-            <artifactId>colesico-undertow</artifactId>
+            <artifactId>colesico-fusionhttp</artifactId>
             <version>${project.version}</version>
+        </dependency>
+
+        <!-- Logging -->
+        <dependency>
+            <groupId>org.tinylog</groupId>
+            <artifactId>slf4j-tinylog</artifactId>
+            <version>${tinylog.verion}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.tinylog</groupId>
+            <artifactId>tinylog-impl</artifactId>
+            <version>${tinylog.verion}</version>
         </dependency>
 
         <!-- Tests -->
@@ -58,7 +70,7 @@
         </dependency>
     </dependencies>
 
-   <build>
+    <build>
         <finalName>routes</finalName>
         <plugins>
             <plugin>
@@ -75,9 +87,15 @@
                         <!-- Framework annotation processors -->
                         <path>
                             <groupId>net.colesico.framework</groupId>
-                            <artifactId>colesico-bundle-web</artifactId>
+                            <artifactId>colesico-weblet</artifactId>
                             <version>${project.version}</version>
                         </path>
+                        <!-- To disable compile debug log remove this dependency-->
+                        <dependency>
+                            <groupId>org.slf4j</groupId>
+                            <artifactId>slf4j-simple</artifactId>
+                            <version>${slf4j.version}</version>
+                        </dependency>
                     </annotationProcessorPaths>
                 </configuration>
             </plugin>
@@ -98,6 +116,20 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>${maven-jar-plugin.version}</version>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <addClasspath>true</addClasspath>
+                            <classpathPrefix>lib/</classpathPrefix>
+                            <mainClass>colesico.framework.example.routing.Main</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
             </plugin>
         </plugins>
     </build>

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,477 +16,418 @@
 
 package colesico.framework.jdbirec.codegen.parser;
 
-import colesico.framework.assist.StrUtils;
+import colesico.framework.assist.StringUtils;
 import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.CodegenUtils;
-import colesico.framework.assist.codegen.FrameworkAbstractParser;
 import colesico.framework.assist.codegen.model.AnnotationAssist;
 import colesico.framework.assist.codegen.model.ClassElement;
 import colesico.framework.assist.codegen.model.ClassType;
 import colesico.framework.assist.codegen.model.FieldElement;
+import colesico.framework.jdbirec.Record;
 import colesico.framework.jdbirec.*;
-import colesico.framework.jdbirec.RecordKitConfig;
 import colesico.framework.jdbirec.codegen.model.*;
-import org.apache.commons.lang3.StringUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
-import javax.lang.model.element.Element;
 import javax.lang.model.element.Modifier;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
-import java.util.*;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Set;
 
-public class RecordKitParser extends FrameworkAbstractParser {
+
+public class RecordKitParser extends RecordKitHelpers {
 
     /**
      * Parsing record
      */
-    protected RecordKitElement recordKitElement;
+    protected RecordKitElement recordKit;
+
+    /**
+     * Parsing record
+     */
+    protected RecordElement record;
+
+    /**
+     * Parsing view
+     */
+    protected RecordViewElement view;
 
     public RecordKitParser(ProcessingEnvironment processingEnv) {
         super(processingEnv);
     }
 
-    /**
-     * CHeck view name should be class name compatible to generate class name suffix
-     */
-    protected void checkViewNames(final String[] views, Element parentElement) {
-        for (String p : views) {
-            if (!p.matches("[A-Za-z0-9]+")) {
-                throw CodegenException.of().message("Invalid record view name. Alphanumeric chars expected: " + p).element(parentElement).build();
-            }
+    protected void parseTagFilter(ContainerElement cont, TagFilter tagFilterAnn) {
+        TagFilterElement tagFilter = new TagFilterElement();
+        if (tagFilterAnn != null) {
+            tagFilter.setAnyOf(Arrays.asList(tagFilterAnn.anyOf()));
+            tagFilter.setNoneOf(Arrays.asList(tagFilterAnn.noneOf()));
         }
+        cont.setTagFilter(tagFilter);
     }
 
     /**
-     * Check that the given views matches current view
+     * Parse field columns
      */
-    protected boolean isInView(String currentView, String[] views) {
-        for (String p : views) {
-            if (currentView.equals(p)) {
-                return true;
-            } else if (RecordView.ALL_VIEWS.equals(p)) {
-                return true;
-            }
-        }
-        return false;
-    }
+    protected ColumnElement parseColumn(
+            final ContainerElement container,
+            final FieldElement field,
+            final AnnotationAssist<Column> columnAnn
+    ) {
 
-    /**
-     * Builds access path string:  filed1.field2.name
-     */
-    protected String buildPath(CompositionElement comp, String name) {
-        Deque<String> namesStack = new ArrayDeque<>();
+        logger.debug("Parse column:{} on field: {} of container: {}", columnAnn, field.name(), container);
 
-        if (name != null) {
-            namesStack.push(name);
-        }
+        // Construct origin column name
+        String name = buildColumnName(columnAnn, field);
 
-        CompositionElement current = comp;
-        while (current.getOriginField() != null) {
-            namesStack.push(current.getOriginField().getName());
-            current = current.getParentComposition();
-        }
+        Set<String> tags = buildTags(container, field, name, columnAnn.unwrap().tags());
 
-        return StringUtils.join(namesStack, ".");
-    }
-
-    protected ColumnBindingElement findColumnBinding(CompositionElement comp, String columnName) {
-        String columnPath = buildPath(comp, columnName);
-        CompositionElement curComp = comp;
-        List<CompositionElement> chain = new ArrayList<>();
-        while (curComp != null) {
-            chain.add(curComp);
-            curComp = curComp.getParentComposition();
-        }
-
-        // Binding lookup mast starts from root composition
-        Collections.reverse(chain);
-
-        for (CompositionElement ce : chain) {
-            logger.debug("Composition chain element bound columns: " + ce.getBoundColumns().size() + ":" + ce);
-
-            if (ce.getBoundColumns().isEmpty()) {
-                continue;
-            }
-
-            // find column in bindings
-            for (ColumnBindingElement cbe : ce.getBoundColumns()) {
-                logger.debug("findColumnBinding: " + columnPath + " ? " + cbe);
-                if (cbe.getColumn().equals(columnPath)) {
-                    return cbe;
-                }
-            }
-
+        // Check tags by filter
+        if (!acceptTagsByFilter(container, tags)) {
             return null;
         }
 
-        return null;
-    }
+        // Construct mediator type
+        TypeMirror mediatorTypeMirror = columnAnn.valueTypeMirror(Column::mediator);
+        ClassType mediator = null;
 
-    protected boolean hasChainBindings(CompositionElement cmp) {
-        CompositionElement curComp = cmp;
-        boolean hasBindings = false;
-        while (curComp != null) {
-            if (!curComp.getBoundColumns().isEmpty()) {
-                return true;
-            }
-            curComp = curComp.getParentComposition();
+        // Test mediatorTypeMirror!=FieldMediator.calss
+        if (!CodegenUtils.isAssignable(FieldMediator.class, mediatorTypeMirror, processingEnv)) {
+            mediator = new ClassType(processingEnv, (DeclaredType) mediatorTypeMirror);
         }
-        return false;
-    }
 
-    private List<Column> getColumns(FieldElement field) {
-        final List<Column> columns = new ArrayList<>();
+        // Construct column definition
+        String definition = StringUtils.trim(columnAnn.unwrap().definition());
+        if (StringUtils.isBlank(definition)) {
+            definition = Column.AS_NOP;
+        }
 
-        AnnotationAssist<Column> columnAnnElm = field.getAnnotation(Column.class);
-        if (columnAnnElm != null) {
-            columns.add(columnAnnElm.unwrap());
-        } else {
-            AnnotationAssist<Columns> columnsAnnElm = field.getAnnotation(Columns.class);
-            if (columnsAnnElm != null) {
-                columns.addAll(Arrays.asList(columnsAnnElm.unwrap().value()));
+        String insertAs = StringUtils.trim(columnAnn.unwrap().insertAs());
+        if (StringUtils.isBlank(insertAs)) {
+            insertAs = Column.AS_FIELD;
+        }
+
+        String updateAs = StringUtils.trim(columnAnn.unwrap().updateAs());
+
+        if (StringUtils.isBlank(updateAs)) {
+            updateAs = Column.AS_INSERT;
+        }
+
+        String selectAs = StringUtils.trim(columnAnn.unwrap().selectAs());
+        if (StringUtils.isBlank(selectAs)) {
+            selectAs = Column.AS_COLUMN;
+        }
+
+        // Find and apply column overriding
+        Set<ColumnOverridingElement> overridings = findColumnOverridings(container, name);
+        for (ColumnOverridingElement overriding : overridings) {
+            logger.debug("Overriding for column: {}; overriding: {}", name, overriding);
+            overriding.setAssociated(true);
+
+            if (overriding.name() != null) {
+                name = overriding.name();
+            }
+
+            if (overriding.definition() != null) {
+                name = overriding.definition();
+            }
+
+            if (overriding.mediator() != null) {
+                mediator = overriding.mediator();
             }
         }
-        return columns;
+
+        // Apply renamig from current composition to root
+        ContainerElement c = container;
+        while (c != null) {
+            name = applyColumnRenaming(c, name);
+            c = c instanceof CompositionElement comp ? comp.container() : null;
+        }
+
+        // Build column element
+
+        ColumnElement column = new ColumnElement(field, name, tags);
+        container.addColumn(column);
+
+        column.setMediator(mediator);
+
+        column.setImportable(columnAnn.unwrap().importable());
+        column.setExportable(columnAnn.unwrap().exportable());
+
+        // insertAs
+        if (!Column.AS_NOP.equals(insertAs)) {
+            if (insertAs.equals(Column.AS_UPDATE)) {
+                if (!Column.AS_NOP.equals(updateAs)) {
+                    column.setInsertAs(updateAs);
+                }
+            } else {
+                column.setInsertAs(insertAs);
+            }
+        }
+
+        // updateAs
+        if (!Column.AS_NOP.equals(updateAs)) {
+            if (updateAs.equals(Column.AS_INSERT)) {
+                if (!Column.AS_NOP.equals(insertAs)) {
+                    column.setUpdateAs(insertAs);
+                }
+            } else {
+                column.setUpdateAs(updateAs);
+            }
+        }
+
+        // selectAs
+        if (!Column.AS_NOP.equals(selectAs)) {
+            column.setSelectAs(selectAs);
+        }
+
+        // definition
+        if (!Column.AS_NOP.equals(definition)) {
+            column.setDefinition(definition);
+        }
+
+        return column;
     }
 
-    protected void parseColumns(final CompositionElement composition, FieldElement field) {
-        logger.debug("Parse columns on field: " + field + "; composition: " + composition);
-        final List<Column> columnAnnList = getColumns(field);
-        for (Column columnAnn : columnAnnList) {
 
-            // Check view
-            if (!isInView(composition.getParentRecordKit().getView(), columnAnn.views())) {
-                continue;
+    private void parseColumnOverridings(ContainerElement cont, ColumnOverriding[] overridingsAnn) {
+        for (ColumnOverriding co : overridingsAnn) {
+
+            AnnotationAssist<ColumnOverriding> overridingAnn = AnnotationAssist.of(processingEnv, co);
+
+            String columnName = overridingAnn.unwrap().column();
+            String columnPath = buildContainerPath(cont, columnName);
+            ColumnOverridingElement overriding = new ColumnOverridingElement(columnPath);
+
+            // name overriding
+            if (!StringUtils.isBlank(overridingAnn.unwrap().name())) {
+                overriding.setName(StringUtils.trim(co.name()));
             }
 
-            AnnotationAssist<Column> columnAst = new AnnotationAssist<>(processingEnv, columnAnn);
-
-            String name;
-            if (columnAst.unwrap().name().equals(Column.FIELD_REF)) {
-                name = StrUtils.toSeparatorNotation(field.getName(), '_');
-            } else {
-                name = StringUtils.trim(columnAst.unwrap().name());
+            // definition overriding
+            if (!StringUtils.isBlank(overridingAnn.unwrap().definition())) {
+                overriding.setName(StringUtils.trim(overridingAnn.unwrap().definition()));
             }
 
-            ColumnBindingElement binding = findColumnBinding(composition, name);
-            logger.debug("Binding for column: " + name + ": " + binding);
-
-            if (binding == null) {
-                // If column is a virtual and binding not found - skip column
-                if (columnAst.unwrap().virtual()) {
-                    continue;
-                }
-                // Composition chain have declared binding and this column in not mentioned in a binding
-                if (hasChainBindings(composition)) {
-                    continue;
-                }
-
-            } else {
-                // set associated flag
-                binding.setAssociated(true);
+            // mediator overriding
+            TypeMirror mediatorType = overridingAnn.valueTypeMirror(ColumnOverriding::mediator);
+            if (!CodegenUtils.isAssignable(FieldMediator.class, mediatorType, processingEnv)) {
+                overriding.setMediator(new ClassType(processingEnv, (DeclaredType) mediatorType));
             }
 
-            // Build final column name
-
-            String fullName;
-            if (binding != null && binding.getName() != null) {
-                fullName = binding.getName();
-            } else {
-                fullName = name;
-            }
-            fullName = composition.getColumnsPrefix() + fullName;
-
-            ColumnElement columnElement = new ColumnElement(field, fullName);
-            composition.addColumn(columnElement);
-
-            columnElement.setImportable(columnAst.unwrap().importable());
-            columnElement.setExportable(columnAst.unwrap().exportable());
-
-            // Mediator type
-
-            if (binding != null && binding.getMediator() != null) {
-                columnElement.setMediator(binding.getMediator());
-            } else {
-                TypeMirror mediatorType = columnAst.getValueTypeMirror(Column::mediator);
-                if (!CodegenUtils.isAssignable(FieldMediator.class, mediatorType, processingEnv)) {
-                    columnElement.setMediator(new ClassType(processingEnv, (DeclaredType) mediatorType));
-                }
-            }
-
-            String insertAs = StringUtils.trim(columnAst.unwrap().insertAs());
-            String updateAs = StringUtils.trim(columnAst.unwrap().updateAs());
-
-            // insertAs
-
-            if (!Column.NOP_REF.equals(insertAs)) {
-                if (insertAs.equals(Column.UPDATE_AS_REF)) {
-                    if (!Column.NOP_REF.equals(updateAs)) {
-                        columnElement.setInsertAs(updateAs);
-                    }
-                } else {
-                    columnElement.setInsertAs(insertAs);
-                }
-            }
-
-            // updateAs
-
-            if (!Column.NOP_REF.equals(updateAs)) {
-                if (updateAs.equals(Column.INSERT_AS_REF)) {
-                    if (!Column.NOP_REF.equals(insertAs)) {
-                        columnElement.setUpdateAs(insertAs);
-                    }
-                } else {
-                    columnElement.setUpdateAs(updateAs);
-                }
-            }
-
-            String selectAs = StringUtils.trim(columnAst.unwrap().selectAs());
-
-            // selectAs
-
-            if (!Column.NOP_REF.equals(selectAs)) {
-                columnElement.setSelectAs(selectAs);
-            }
-
-            // definition
-
-            String definition = StringUtils.trim(columnAst.unwrap().definition());
-            if (!Column.NOP_REF.equals(definition)) {
-                if (StringUtils.isEmpty(definition)) {
-                    columnElement.setDefinition("[COLUMN DEFINITION]");
-                } else {
-                    columnElement.setDefinition(definition);
-                }
-            }
-
+            cont.addColumnOverriding(overriding);
         }
     }
 
-    private List<Composition> getCompositions(FieldElement field) {
-        final List<Composition> compositions = new ArrayList<>();
-
-        AnnotationAssist<Composition> compositionAst = field.getAnnotation(Composition.class);
-        if (compositionAst != null) {
-            compositions.add(compositionAst.unwrap());
-        } else {
-            AnnotationAssist<Compositions> compositionsAst = field.getAnnotation(Compositions.class);
-            if (compositionsAst != null) {
-                compositions.addAll(Arrays.asList(compositionsAst.unwrap().value()));
-            }
-        }
-        return compositions;
-    }
-
-    protected void parseComposition(final CompositionElement composition) {
-        logger.debug("Parse record composition: " + composition);
-
-        List<FieldElement> fields = composition.getOriginType().asClassElement().getFieldsFiltered(
+    private void parseContainerFields(ContainerElement cont) {
+        List<FieldElement> fields = cont.type().asClassElement().fieldsFiltered(
                 f -> !f.unwrap().getModifiers().contains(Modifier.STATIC)
         );
 
-        // Process record fields
         for (FieldElement field : fields) {
-            logger.debug("Parse record field: {} of type {}", field.getName(), field.unwrap().asType());
+            logger.debug("Parse field: {} of type {}", field.name(), field.unwrap().asType());
 
-            // Parse columns
-            parseColumns(composition, field);
-
-            // Parse compositions
-            final List<Composition> compositionAnnList = getCompositions(field);
-            for (Composition compositionAnn : compositionAnnList) {
-
-                AnnotationAssist<Composition> compositionAst = new AnnotationAssist<>(processingEnv, compositionAnn);
-
-                // Check view
-                if (!isInView(composition.getParentRecordKit().getView(), compositionAst.unwrap().views())) {
-                    continue;
-                }
-
-                ClassType compositionType = field.asClassType();
-                CompositionElement subComposition = new CompositionElement(recordKitElement, compositionType, field);
-                composition.addSubComposition(subComposition);
-
-                String columnsPrefix = composition.getColumnsPrefix() + StringUtils.trim(compositionAst.unwrap().columnsPrefix());
-                subComposition.setColumnsPrefix(columnsPrefix);
-
-                String tableName;
-
-                // Check subcomposition is a joint composition
-                JointRecord jointRecord = composition.getParentRecordKit().getJointRecords().get(compositionType);
-                if (jointRecord != null) {
-                    tableName = jointRecord.getTableName();
-                } else {
-                    tableName = composition.getTableName();
-                }
-
-                subComposition.setTableName(tableName);
-
-                // Parse column bindings
-                if (compositionAst.unwrap().columns().length > 0) {
-                    for (BindColumn bc : compositionAst.unwrap().columns()) {
-                        AnnotationAssist<BindColumn> bca = new AnnotationAssist<>(processingEnv, bc);
-
-                        String columnName = StringUtils.isNotBlank(bc.value()) ? bc.value() : bc.column();
-                        String columnPath = buildPath(subComposition, columnName);
-                        ColumnBindingElement cbe = new ColumnBindingElement(columnPath);
-
-                        // name overriding
-                        if (StringUtils.isNoneBlank(bc.name())) {
-                            cbe.setName(bc.name());
-                        }
-
-                        // mediator overriding
-                        TypeMirror mediatorType = bca.getValueTypeMirror(BindColumn::mediator);
-                        if (!CodegenUtils.isAssignable(FieldMediator.class, mediatorType, processingEnv)) {
-                            cbe.setMediator(new ClassType(processingEnv, (DeclaredType) mediatorType));
-                        }
-
-                        subComposition.bindColumn(cbe);
+            // Parse field columns
+            final Set<AnnotationAssist<Column>> columnsAnn = findFieldColumns(field);
+            ColumnElement column = null;
+            for (AnnotationAssist<Column> columnAnn : columnsAnn) {
+                ColumnElement c = parseColumn(cont, field, columnAnn);
+                if (c != null) {
+                    if (column == null) {
+                        column = c;
+                    } else {
+                        throw CodegenException.of()
+                                .message("Multiple columns for field: " + field.name())
+                                .build();
                     }
                 }
 
-                if (StringUtils.isNoneBlank(compositionAst.unwrap().keyColumn())) {
-                    subComposition.setKeyColumn(columnsPrefix + compositionAst.unwrap().keyColumn());
-                }
-
-                parseComposition(subComposition);
-                break; // break compositions ???
             }
 
-        } // for fields
+            // Parse nested compositions
 
-        // check
-        checkColumnBindingsAssociated(composition);
-    }
-
-    /**
-     * Check column bindings was really associated with a columns
-     */
-    protected void checkColumnBindingsAssociated(final CompositionElement composition) {
-        for (ColumnBindingElement cbe : composition.getBoundColumns()) {
-            if (!cbe.isAssociated()) {
-                CompositionElement parentComposition = composition.getParentComposition();
-
-                // Do extra checks
-                boolean isError = false;
-                if (parentComposition == null) {
-                    isError = true;
-                    logger.debug("checkColumnBindingsAssociated: parent cmp is null");
-                } else if (!hasChainBindings(parentComposition)) {
-                    isError = true;
-                    logger.debug("checkColumnBindingsAssociated: no chain bindings");
-                } else {
-                    ColumnBindingElement superCbe = findColumnBinding(parentComposition, cbe.getColumn());
-                    logger.debug("checkColumnBindingsAssociated: superCbe={}",superCbe);
-                    if (superCbe != null) {
-                        isError = true;
+            if (column == null) {
+                Set<AnnotationAssist<Composition>> compsAnn = findFieldCompositions(field);
+                CompositionElement comp = null;
+                for (AnnotationAssist<Composition> compAnn : compsAnn) {
+                    CompositionElement c = parseComposition(cont, field, compAnn);
+                    if (c != null) {
+                        if (comp == null) {
+                            comp = c;
+                        } else {
+                            throw CodegenException.of().message("Multiple compositions for field: " + field.name()).build();
+                        }
                     }
-                }
 
-                if (isError) {
-                    String path = buildPath(composition, null);
-                    throw CodegenException.of()
-                            .message("Composition '" + recordKitElement.getRecordType().unwrap() + "." + path + "' column binding has not associated column: " + cbe.getColumn())
-                            .element(composition.getOriginField().unwrap())
-                            .build();
                 }
             }
         }
     }
 
     /**
-     * Extract record type from record kit interface  (generic parameter)
+     * Parse joint record
      */
-    protected ClassType getRecordTypeFromKit(ClassElement recordKitInterface) {
+    protected JointRecord parseJoinRecord(ClassType compositionType) {
 
-        ClassType superClass = null;
-        List<ClassType> interfaces = recordKitInterface.getInterfaces();
-        for (ClassType iface : interfaces) {
-            if (iface.getErasure().toString().equals(RecordKit.class.getCanonicalName())) {
-                superClass = iface;
-                break;
+        AnnotationAssist<Record> jointRecordKitAnn = compositionType.asClassElement().annotation(Record.class);
+        if (jointRecordKitAnn == null) {
+            throw CodegenException.of().message("No @Record annotation on joint composition: " + compositionType).build();
+        }
+        String jointTableName = StringUtils.trim(jointRecordKitAnn.unwrap().table());
+        String jointTableAlias = getTableAlias(jointRecordKitAnn, jointTableName);
+
+        JointRecord rec = new JointRecord(jointTableName, compositionType);
+        recordKit.addJointRecord(rec);
+        recordKit.addTableAlias(jointTableAlias, jointTableName);
+
+        return rec;
+    }
+
+    protected CompositionElement parseComposition(final ContainerElement container,
+                                                  final FieldElement field,
+                                                  final AnnotationAssist<Composition> compAnn) {
+
+        logger.debug("Parse composition {} for parent container: {} on field {}", compAnn, container, field);
+
+        // Build composition name
+        String name = buildCompositionName(compAnn, field);
+
+        // Build composition tags
+        Set<String> tags = buildTags(container, field, name, compAnn.unwrap().tags());
+
+        // Check tags by filter
+        if (!acceptTagsByFilter(container, tags)) {
+            return null;
+        }
+
+        CompositionElement comp = new CompositionElement(record, container, field, name, tags);
+        container.addComposition(comp);
+
+        // Set renaming
+        comp.setRenaming(compAnn.unwrap().renaming());
+
+        // Set null instance
+        comp.setNullInstance(compAnn.unwrap().nullInstace());
+
+        // Parse and set tagFilter
+        parseTagFilter(comp, compAnn.unwrap().tagFilter());
+
+        // Parse column overriding
+        parseColumnOverridings(comp, compAnn.unwrap().columnOverriding());
+
+        // Set table name
+        // Check that this composition specified as a  joint record
+        JointRecord jointRecord = null;
+        if (compAnn.unwrap().join()) {
+            jointRecord = parseJoinRecord(comp.type());
+            comp.setJoin(true);
+        } else {
+            if (container instanceof CompositionElement c) {
+                comp.setJoin(c.join());
             }
         }
 
-        if (superClass == null) {
-            throw CodegenException.of().element(recordKitInterface.unwrap()).message("Not extends " + RecordKit.class.getName()).build();
+        String tableName;
+        if (jointRecord != null) {
+            tableName = jointRecord.tableName();
+        } else {
+            tableName = container.tableName();
         }
+        comp.setTableName(tableName);
 
-        if (superClass.unwrap().getTypeArguments().size() != 1) {
-            throw CodegenException.of().element(recordKitInterface.unwrap()).message("Unable to extract record type").build();
-        }
+        // Process composition fields
+        parseContainerFields(comp);
 
-        TypeMirror recordMirror = superClass.unwrap().getTypeArguments().get(0);
-        ClassType recordType = new ClassType(processingEnv, (DeclaredType) recordMirror);
-
-        return recordType;
+        return comp;
     }
 
-    /**
-     * Parse given record view
-     */
-    protected RecordKitElement parseRecordView(ClassElement recordKitInterface, String view) {
+    protected RecordViewElement parseRecordView(
+            final ClassType type,
+            final AnnotationAssist<RecordView> viewAnn) {
 
-        ClassType recordType = getRecordTypeFromKit(recordKitInterface);
+        logger.debug("Parse record view: {} of type: {};", viewAnn, type);
 
-        AnnotationAssist<RecordKitConfig> configAnn = recordKitInterface.getAnnotation(RecordKitConfig.class);
-        String tableName = configAnn.unwrap().table();
-        TypeMirror extendMirror = configAnn.getValueTypeMirror(RecordKitConfig::extend);
-        ClassType extendType = new ClassType(processingEnv, (DeclaredType) extendMirror);
-        recordKitElement = new RecordKitElement(view, recordKitInterface, recordType, extendType, tableName);
-
-        /**
-         * Add master table alias if specified
-         */
-        if (StringUtils.isNotBlank(configAnn.unwrap().tableAlias())) {
-            recordKitElement.addTableAlias(configAnn.unwrap().tableAlias(), configAnn.unwrap().table());
+        // Build composition name
+        String viewName = viewAnn.unwrap().name();
+        if (StringUtils.isBlank(viewName)) {
+            viewName = RecordView.VIEW_DEFAULT;
         }
+        checkViewName(viewName, type.asTypeElement());
 
-        // Parse Joint Record Kits
-        TypeMirror[] jointRecordKits = configAnn.getValueTypeMirrors(RecordKitConfig::join);
-        for (TypeMirror jrk : jointRecordKits) {
-            ClassElement jointRecordKitClass = ClassElement.fromType(processingEnv, (DeclaredType) jrk);
-            AnnotationAssist<RecordKitConfig> jointConfigAnn = jointRecordKitClass.getAnnotation(RecordKitConfig.class);
-            String jointTableName = jointConfigAnn.unwrap().table();
+        view = new RecordViewElement(record, type, viewName);
+        record.addView(view);
 
-            ClassType jointRecordType = getRecordTypeFromKit(jointRecordKitClass);
+        // Set record default table name
+        view.setTableName(record.tableName());
 
-            JointRecord rec = new JointRecord(jointTableName, jointRecordType);
-            recordKitElement.addJointRecord(rec);
-            recordKitElement.addTableAlias(jointConfigAnn.unwrap().tableAlias(), jointTableName);
-        }
+        // Set renaming
+        view.setRenaming(viewAnn.unwrap().renaming());
 
-        // Parse record compositions and columns
-        parseComposition(recordKitElement.getRootComposition());
-        return recordKitElement;
+        // Set tagFilter
+        parseTagFilter(view, viewAnn.unwrap().tagFilter());
+
+        // Parse column overriding
+        parseColumnOverridings(view, viewAnn.unwrap().columnOverriding());
+
+        // Process composition fields
+        parseContainerFields(view);
+
+        return view;
     }
 
-    public ViewSetElement parse(ClassElement recordKitClass) {
-        logger.debug("Parse record kit interface: " + recordKitClass);
+    protected RecordElement parseRecord(ClassType recordType) {
 
-        AnnotationAssist<RecordKitConfig> configAnn = recordKitClass.getAnnotation(RecordKitConfig.class);
-        // Get declared views
-        String[] views = configAnn.unwrap().views();
-        // View name should be class name compatible
-        checkViewNames(views, recordKitClass.unwrap());
+        AnnotationAssist<Record> recordAnn = recordType.asClassElement().annotation(Record.class);
 
-        // Build view list
-        List<String> viewsList = new ArrayList<>();
-        for (String view : views) {
-            if (!RecordView.ALL_VIEWS.equals(view)) {
-                viewsList.add(view);
-            }
+        if (recordAnn == null){
+            throw CodegenException.of()
+                    .message("@Record annotation is not specified on record class")
+                    .element(recordType.asClassElement())
+                    .build();
         }
 
-        // Parse each view
-        ViewSetElement viewSetElm = new ViewSetElement();
-        for (String view : viewsList) {
-            RecordKitElement kitElm = parseRecordView(recordKitClass, view);
-            viewSetElm.addRecordKit(view, kitElm);
+        String tableName = StringUtils.trim(recordAnn.unwrap().table());
+        if (StringUtils.isBlank(tableName)) {
+            throw CodegenException.of()
+                    .message("Unspecified table name for record: " + recordType)
+                    .element(recordType.asClassElement())
+                    .build();
         }
 
-        return viewSetElm;
+        String tableAlias = getTableAlias(recordAnn, tableName);
+
+        record = new RecordElement(recordKit, recordType, tableName, tableAlias);
+        recordKit.setRecord(record);
+
+        // Add master table alias if specified
+        recordKit.addTableAlias(tableAlias, tableName);
+
+        // Parse record views
+        for (RecordView viewAnn : recordAnn.unwrap().views()) {
+            parseRecordView(recordType, AnnotationAssist.of(processingEnv, viewAnn));
+        }
+
+        for (RecordViewElement view : record.views()) {
+            validateRecordView(view);
+        }
+
+        return record;
+    }
+
+    public RecordKitElement parseRecordKit(ClassElement recordKitClass) {
+        logger.debug("Parse record kit: {} ", recordKitClass);
+
+        AnnotationAssist<RecordKit> recordKitAnn = recordKitClass.annotation(RecordKit.class);
+
+        TypeMirror superclassMirror = recordKitAnn.valueTypeMirror(RecordKit::superclass);
+        ClassType superclassType = new ClassType(processingEnv, (DeclaredType) superclassMirror);
+        recordKit = new RecordKitElement(recordKitClass, superclassType);
+
+        ClassType recordType = getRecordTypeFromKit(recordKitClass);
+
+        parseRecord(recordType);
+
+        return recordKit;
+
     }
 }

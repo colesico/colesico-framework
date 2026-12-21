@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,16 +16,15 @@
 
 package colesico.framework.pebble.internal;
 
-import colesico.framework.resource.ResourceKit;
+import colesico.framework.resource.ResourceResolver;
 import io.pebbletemplates.pebble.error.LoaderException;
 import io.pebbletemplates.pebble.loader.Loader;
 import io.pebbletemplates.pebble.utils.PathUtils;
-import org.apache.commons.lang3.StringUtils;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.inject.Inject;
-import javax.inject.Singleton;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -38,7 +37,7 @@ import java.util.Enumeration;
 @Singleton
 public class PebbleTemplateLoader implements Loader<String> {
 
-    protected final ResourceKit resourceKit;
+    protected final ResourceResolver resourceResolver;
     protected final Logger logger = LoggerFactory.getLogger(PebbleTemplateLoader.class);
 
     //private String prefix;
@@ -46,46 +45,45 @@ public class PebbleTemplateLoader implements Loader<String> {
     private String charset = "UTF-8";
 
     @Inject
-    public PebbleTemplateLoader(ResourceKit resourceKit) {
-        this.resourceKit = resourceKit;
+    public PebbleTemplateLoader(ResourceResolver resourceResolver) {
+        this.resourceResolver = resourceResolver;
     }
 
     @Override
-    public Reader getReader(String templatePath) throws LoaderException {
-        String resourcePath = getResourcePath(templatePath);
+    public Reader getReader(String templateName) throws LoaderException {
+        String resourceName = getResourceName(templateName);
         Reader reader = null;
         try {
-            Enumeration<URL> resources = resourceKit.getResourceURLs(resourcePath);
+            Enumeration<URL> resources = Thread.currentThread().getContextClassLoader().getResources(resourceName);
             while (resources.hasMoreElements()) {
-                URL resource = resources.nextElement();
+                URL resourceUrl = resources.nextElement();
                 if (reader != null) {
-                    logger.warn("Duplicate template for " + resourcePath + " ignored: " + resource);
+                    logger.warn("Duplicate template for " + resourceName + " ignored: " + resourceUrl);
                 } else {
-                    InputStreamReader isr = new InputStreamReader(resource.openStream(), charset);
+                    InputStreamReader isr = new InputStreamReader(resourceUrl.openStream(), charset);
                     reader = new BufferedReader(isr);
-                    logger.debug("Template " + resourcePath + " located: " + resource);
+                    logger.debug("Template " + resourceName + " located: " + resourceUrl);
                 }
             }
             if (reader == null) {
-                throw new RuntimeException("Template not found: " + resourcePath);
+                throw new RuntimeException("Template not found: " + resourceName);
             }
         } catch (Exception e) {
-            throw new LoaderException(e, "Error loading template: " + templatePath);
+            throw new LoaderException(e, "Error loading template: " + templateName);
         }
 
 
         return reader;
     }
 
-    protected String getResourcePath(String templatePath) {
-        String resourcePath = resourceKit.rewrite(templatePath);
+    protected String getResourceName(String templateName) {
+        String resourceName = resourceResolver.resolve(templateName);
 
-        if (!StringUtils.endsWith(resourcePath, suffix)) {
-            resourcePath = resourcePath + suffix;
+        if (!resourceName.endsWith(suffix)) {
+            resourceName = resourceName + suffix;
         }
 
-        resourcePath = resourceKit.rewrite(resourcePath);
-        return resourcePath;
+        return resourceName;
     }
 
 
@@ -116,8 +114,12 @@ public class PebbleTemplateLoader implements Loader<String> {
 
     @Override
     public boolean resourceExists(String templateName) {
-        String resourcePath = getResourcePath(templateName);
-        Enumeration<URL> resources = resourceKit.getResourceURLs(resourcePath);
-        return resources.hasMoreElements();
+        try {
+            String resourceName = getResourceName(templateName);
+            Enumeration<URL> resources = Thread.currentThread().getContextClassLoader().getResources(resourceName);
+            return resources.hasMoreElements();
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
     }
 }

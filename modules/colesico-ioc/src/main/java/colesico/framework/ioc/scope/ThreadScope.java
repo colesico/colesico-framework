@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,18 +18,11 @@ package colesico.framework.ioc.scope;
 
 /**
  * Thread scope interface
- *
- * @author Vladlen Larionov
  */
 public interface ThreadScope extends Scope {
-    /**
-     * Should be called by the "dispatcher" before processing the request.
-     * For example, the dispatcher of http request  (servlet) must call this method before processing the request.
-     */
-    void init();
 
     /**
-     * Should be called by the "dispatcher" after processing the request
+     * Executes a {@link Runnable} task inside a new thread scope
      */
-    void destroy();
+    void forTask(Runnable task);
 }

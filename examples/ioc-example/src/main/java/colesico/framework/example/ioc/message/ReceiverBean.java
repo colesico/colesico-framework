@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,12 +16,12 @@
 
 package colesico.framework.example.ioc.message;
 
-import colesico.framework.ioc.message.Message;
+import colesico.framework.ioc.message.IocMessage;
 
 public class ReceiverBean {
     private final TextMessage message;
 
-    public ReceiverBean(@Message TextMessage message) {
+    public ReceiverBean(@IocMessage TextMessage message) {
         this.message = message;
     }
 

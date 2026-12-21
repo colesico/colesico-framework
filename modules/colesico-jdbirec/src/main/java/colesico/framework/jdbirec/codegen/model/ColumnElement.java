@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2024 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -21,23 +21,34 @@ import colesico.framework.assist.codegen.model.FieldElement;
 import colesico.framework.jdbirec.Column;
 
 import java.util.Objects;
+import java.util.Set;
 
 public class ColumnElement {
 
     /**
-     * Composition class field
+     * Column field within container
      */
-    protected final FieldElement originField;
-
-    /**
-     * Parent composition ref
-     */
-    protected CompositionElement parentComposition;
+    protected final FieldElement field;
 
     /**
      * Column name
      */
     protected final String name;
+
+    /**
+     * @see Column#tags()
+     */
+    protected final Set<String> tags;
+
+    /**
+     * Parent container ref
+     */
+    protected ContainerElement container;
+
+    /**
+     * Create column SQL definition
+     */
+    protected String definition;
 
     /**
      * Mediator class
@@ -46,55 +57,46 @@ public class ColumnElement {
      */
     protected ClassType mediator;
 
-    /**
-     * Column value can be imported from result set
-     */
-    protected boolean importable;
-
-    /**
-     * Column value can be exported to prepared statement
-     */
-    protected boolean exportable;
-
     protected String insertAs;
     protected String updateAs;
     protected String selectAs;
 
     /**
-     * Create column SQL definition
+     * Column value can be imported from result set
+     *
+     * @see Column#importable()
      */
-    protected String definition;
-
+    protected boolean importable = true;
     /**
-     * @see Column#virtual()
+     * Column value can be exported to prepared statement
+     *
+     * @see Column#exportable()
      */
-    protected boolean virtual;
+    protected boolean exportable = true;
 
-    public ColumnElement(FieldElement originField, String name) {
-        if (name == null) {
-            throw new RuntimeException("Name is null");
-        }
+    public ColumnElement(FieldElement field, String name, Set<String> tags) {
+        this.field = field;
         this.name = name;
-        this.originField = originField;
+        this.tags = tags;
     }
 
-    public FieldElement getOriginField() {
-        return originField;
+    public FieldElement field() {
+        return field;
     }
 
-    public CompositionElement getParentComposition() {
-        return parentComposition;
+    public ContainerElement container() {
+        return container;
     }
 
-    public void setParentComposition(CompositionElement parentComposition) {
-        this.parentComposition = parentComposition;
+    public void setContainer(ContainerElement container) {
+        this.container = container;
     }
 
-    public String getName() {
+    public String name() {
         return name;
     }
 
-    public ClassType getMediator() {
+    public ClassType mediator() {
         return mediator;
     }
 
@@ -102,7 +104,7 @@ public class ColumnElement {
         this.mediator = mediator;
     }
 
-    public String getInsertAs() {
+    public String insertAs() {
         return insertAs;
     }
 
@@ -110,7 +112,7 @@ public class ColumnElement {
         this.insertAs = insertAs;
     }
 
-    public String getDefinition() {
+    public String definition() {
         return definition;
     }
 
@@ -118,15 +120,7 @@ public class ColumnElement {
         this.definition = definition;
     }
 
-    public boolean isVirtual() {
-        return virtual;
-    }
-
-    public void setVirtual(boolean virtual) {
-        this.virtual = virtual;
-    }
-
-    public boolean isImportable() {
+    public boolean importable() {
         return importable;
     }
 
@@ -134,7 +128,7 @@ public class ColumnElement {
         this.importable = importable;
     }
 
-    public boolean isExportable() {
+    public boolean exportable() {
         return exportable;
     }
 
@@ -142,7 +136,7 @@ public class ColumnElement {
         this.exportable = exportable;
     }
 
-    public String getSelectAs() {
+    public String selectAs() {
         return selectAs;
     }
 
@@ -150,12 +144,21 @@ public class ColumnElement {
         this.selectAs = selectAs;
     }
 
-    public String getUpdateAs() {
+    public String updateAs() {
         return updateAs;
     }
 
     public void setUpdateAs(String updateAs) {
         this.updateAs = updateAs;
+    }
+
+    public Set<String> tags() {
+        return tags;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(name);
     }
 
     @Override
@@ -167,7 +170,12 @@ public class ColumnElement {
     }
 
     @Override
-    public int hashCode() {
-        return Objects.hash(name);
+    public String toString() {
+        return "ColumnElement{" +
+                "container=" + container +
+                ", field=" + field +
+                ", name='" + name + '\'' +
+                ", tags=" + tags +
+                '}';
     }
 }

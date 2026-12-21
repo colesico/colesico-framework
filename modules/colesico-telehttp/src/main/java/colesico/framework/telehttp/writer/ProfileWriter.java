@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,60 +16,75 @@
 
 package colesico.framework.telehttp.writer;
 
-import colesico.framework.http.CookieFactory;
-import colesico.framework.http.HttpContext;
+import colesico.framework.http.HttpCookieFactory;
 import colesico.framework.http.HttpCookie;
 import colesico.framework.http.HttpResponse;
-import colesico.framework.telehttp.HttpTWContext;
-import colesico.framework.telehttp.HttpTeleWriter;
-import colesico.framework.telehttp.ProfileHttpConfigPrototype;
 import colesico.framework.profile.Profile;
-import colesico.framework.profile.teleapi.ProfileSerializer;
+import colesico.framework.telehttp.HttpWriteOptions;
+import colesico.framework.telehttp.HttpWriter;
+import colesico.framework.telehttp.assist.TeleHttpUtils;
+import jakarta.inject.Provider;
+import jakarta.inject.Singleton;
 
-import javax.inject.Inject;
-import javax.inject.Provider;
-import javax.inject.Singleton;
-import java.util.Base64;
-import java.util.Calendar;
+import java.util.*;
 
+/**
+ * Profile default writer
+ */
 @Singleton
-public final class ProfileWriter<C extends HttpTWContext> extends HttpTeleWriter<Profile, C> {
+public class ProfileWriter<P extends Profile, R extends HttpWriteOptions>
+        implements HttpWriter<P, R> {
 
-    public static final String COOKIE_NAME = "profile";
-    public static final String HEADER_NAME = "X-Localization";
+    public static final String PROFILE_COOKIE = "profile";
+    public static final String PROFILE_HEADER = "x-profile";
+    public static final String LOCALE_ATTRIBUTE = "locale";
 
-    protected final ProfileHttpConfigPrototype config;
-    protected final ProfileSerializer profileSerializer;
-    protected final CookieFactory cookieFactory;
+    protected final ProfileWriterConfigPrototype config;
+    protected final Provider<HttpResponse> httpResponse;
+    protected final HttpCookieFactory cookieFactory;
 
-    public ProfileWriter(Provider<HttpContext> httpContextProv, ProfileHttpConfigPrototype config, ProfileSerializer profileSerializer, CookieFactory cookieFactory) {
-        super(httpContextProv);
+    public ProfileWriter(ProfileWriterConfigPrototype config, Provider<HttpResponse> httpResponse, HttpCookieFactory cookieFactory) {
         this.config = config;
-        this.profileSerializer = profileSerializer;
+        this.httpResponse = httpResponse;
         this.cookieFactory = cookieFactory;
     }
 
     @Override
-    public final void write(Profile profile, C wrContext) {
+    public void write(P profile, R options) {
         // Calc expiring
         Calendar expires = Calendar.getInstance();
-        String profileValue;
+        String profileStr;
         if (profile != null) {
-            byte[] profileBytes = profileSerializer.serialize(profile);
-            Base64.Encoder encoder = Base64.getEncoder();
-            profileValue = encoder.encodeToString(profileBytes);
-            expires.add(Calendar.DAY_OF_MONTH, config.getCookieValidityDays());
+            Map<String, String> attributes = new HashMap<>();
+            toAttributes(profile, attributes);
+            profileStr = TeleHttpUtils.stringifyAttributes(attributes);
+            expires.add(Calendar.DAY_OF_MONTH, config.cookieValidityDays());
         } else {
-            profileValue = null;
+            profileStr = null;
             expires.add(Calendar.DAY_OF_MONTH, -1);
         }
 
-        HttpCookie cookie = cookieFactory.create(COOKIE_NAME, profileValue);
-        cookie.setExpires(expires.getTime()).setSameSite(HttpCookie.SameSite.STRICT);
+        HttpCookie cookie = cookieFactory.create(PROFILE_COOKIE, profileStr);
+        cookie.setExpires(expires.getTime().toInstant())
+                .setSameSite(HttpCookie.SameSite.STRICT)
+                .setPath("/");
 
-        HttpResponse response = httpContextProv.get().getResponse();
-        response.setCookie(cookie);
-        response.setHeader(HEADER_NAME, profileValue);
-
+        var response = this.httpResponse.get();
+        response.addCookie(cookie);
+        response.addHeader(PROFILE_HEADER, profileStr);
     }
+
+    /**
+     * Override this method to process different profile type
+     */
+    protected void toAttributes(P profile, Map<String, String> attributes) {
+        exportLocale(profile, attributes);
+    }
+
+    protected void exportLocale(P profile, Map<String, String> attributes) {
+        if (profile.locale() != null) {
+            attributes.put(LOCALE_ATTRIBUTE, profile.locale().toLanguageTag());
+        }
+    }
+
 }

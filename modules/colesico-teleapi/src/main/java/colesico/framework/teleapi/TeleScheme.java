@@ -1,8 +1,10 @@
 package colesico.framework.teleapi;
 
 /**
- * Base tele-scheme API.
- * Tele-scheme is the scheme implementation builder.
+ * Tele-scheme is the API scheme implementation builder.
+ * Tele-schema is an API formalized description of invocation rules,
+ * data structures, endpoints. Examples of an API schema are OpenApi,
+ * GRPC IDL, and others. A tele-schema implements the API schema model in Java classes.
  *
  * @param <S> scheme implementation type
  */

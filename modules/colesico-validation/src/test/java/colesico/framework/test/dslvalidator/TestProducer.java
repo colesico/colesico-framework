@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -21,20 +21,19 @@ import colesico.framework.ioc.conditional.Substitute;
 import colesico.framework.ioc.conditional.TestCondition;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import colesico.framework.profile.DefaultProfile;
 import colesico.framework.profile.Profile;
+import jakarta.inject.Singleton;
 
-import javax.inject.Singleton;
 import java.util.Locale;
 
 @Producer
 @Requires(TestCondition.class)
 @Substitute
-@Produce(MyValidatorBuilder.class)
+@Produce(TestValidatorBuilder.class)
 public class TestProducer {
 
     @Singleton
-    public Profile getProfile() {
-        return new DefaultProfile(new Locale("en", "RU"));
+    public Profile profile() {
+        return Profile.Default.of(null, Locale.of("en", "RU"));
     }
 }

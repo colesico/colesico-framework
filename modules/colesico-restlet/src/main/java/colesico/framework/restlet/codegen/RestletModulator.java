@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -17,24 +17,24 @@
 package colesico.framework.restlet.codegen;
 
 
-import colesico.framework.assist.CollectionUtils;
-import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.model.AnnotationAssist;
 import colesico.framework.assist.codegen.model.ClassType;
-import colesico.framework.restlet.Restlet;
-import colesico.framework.restlet.codegen.assist.RestletCodegenUtils;
-import colesico.framework.restlet.teleapi.*;
-import colesico.framework.router.codegen.RouterTeleFacadeElement;
-import colesico.framework.router.codegen.RoutesModulator;
+import colesico.framework.restlet.*;
+import colesico.framework.httprouter.codegen.RouterTeleServiceElement;
+import colesico.framework.httprouter.codegen.RoutesModulator;
 import colesico.framework.service.codegen.assist.ServiceCodegenUtils;
 import colesico.framework.service.codegen.model.ServiceElement;
 import colesico.framework.service.codegen.model.teleapi.*;
+import colesico.framework.teleapi.dataport.ReadOptions;
+import colesico.framework.teleapi.dataport.WriteOptions;
 import colesico.framework.telehttp.ParamName;
-import colesico.framework.telehttp.codegen.HttpTRContextElement;
-import colesico.framework.telehttp.codegen.HttpTWContextElement;
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.TypeName;
+import colesico.framework.telehttp.codegen.TeleHttpCodegenUtils;
+import colesico.framework.telehttp.codegen.TeleHttpReadElement;
+import colesico.framework.telehttp.codegen.TeleHttpWriteElement;
+import colesico.framework.telehttp.origin.Origin;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.TypeName;
 
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.TypeMirror;
@@ -47,112 +47,116 @@ import java.util.Set;
 public final class RestletModulator extends RoutesModulator {
 
     @Override
-    protected Class<?> getTeleType() {
+    protected Class<?> teleType() {
         return Restlet.class;
     }
 
     @Override
-    protected boolean isTeleFacadeSupported(ServiceElement service) {
-        AnnotationAssist teleAnn = service.getOriginClass().getAnnotation(Restlet.class);
+    protected boolean isTeleServiceSupported(ServiceElement service) {
+        var teleAnn = service.originClass().annotation(Restlet.class);
         return teleAnn != null;
     }
 
     @Override
-    protected Class<RestletTeleDriver> getTeleDriverClass() {
-        return RestletTeleDriver.class;
+    protected Class<? extends ReadOptions> readOptionsClass() {
+        return RestletReadOptions.class;
     }
 
     @Override
-    protected Class<RestletDataPort> getDataPortClass() {
-        return RestletDataPort.class;
+    protected Class<? extends WriteOptions> writeOptionsClass() {
+        return RestletWriteOptions.class;
     }
 
     @Override
     public Set<Class<? extends Annotation>> serviceAnnotations() {
-        return CollectionUtils.annotationClassSet(Restlet.class);
+        return Set.of(Restlet.class);
     }
 
     /**
-     * Assign json request pack element to telefacade
+     * Assign json request pack element to  telefacade
      */
     @Override
-    protected RouterTeleFacadeElement createTeleFacade(ServiceElement serviceElm) {
-        RouterTeleFacadeElement teleFacade = super.createTeleFacade(serviceElm);
-        // Enable batch params
-        teleFacade.setBatchParams(true);
+    protected RouterTeleServiceElement createTeleService(ServiceElement serviceElm) {
+        RouterTeleServiceElement teleFacade = super.createTeleService(serviceElm);
+        // Enable  param beans
+        teleFacade.setSupportParamCompositions(true);
+        // Enable param aggregates
+        teleFacade.setSupportParamAggregations(true);
         return teleFacade;
     }
 
     @Override
-    protected TRContextElement createReadingContext(TeleParameterElement teleParam) {
+    protected TeleReadElement createTeleRead(TeleOrdinaryParamElement teleParam) {
 
-        String paramName = RestletCodegenUtils.getParamName(teleParam);
+        CodeBlock.Builder valueTypeCode = CodeBlock.builder();
+        ServiceCodegenUtils.generateTeleParamType(teleParam, valueTypeCode);
 
-        CodeBlock.Builder cb = CodeBlock.builder();
+        CodeBlock.Builder optionsCode = CodeBlock.builder();
 
-        // new RestletTRContext(
-        cb.add("$T.$N(", ClassName.get(RestletTRContext.class), RestletTRContext.OF_METHOD);
+        // RestletReadOptions.builder(ParamType.class)
+        optionsCode.add("$T.$N(", ClassName.get(RestletReadOptions.class), RestletReadOptions.BUILDER_METHOD);
+        optionsCode.add(valueTypeCode.build());
+        optionsCode.add(")");
 
-        ServiceCodegenUtils.generateTeleEntryType(teleParam, cb);
 
-        cb.add(", $S", paramName);
+        String paramName = TeleHttpCodegenUtils.paramName(teleParam);
+        if (paramName != null) {
+            optionsCode.add(".$N($S)", RestletReadOptions.PARAM_NAME_METHOD, paramName);
+        }
 
-        String originName = RestletCodegenUtils.getOriginName(teleParam);
+        String originName = TeleHttpCodegenUtils.originName(teleParam, Origin.AUTO);
+        if (originName != null) {
+            optionsCode.add(".$N($S)", RestletReadOptions.ORIGIN_NAME_METHOD, originName);
+        }
 
-        TypeMirror customReader = RestletCodegenUtils.getCustomReaderClass(teleParam, getProcessorContext().getElementUtils());
+        TypeMirror customReader = TeleHttpCodegenUtils.customReaderClass(teleParam);
         ClassType customReaderCT = null;
-
-        if (!originName.equals(RestletOrigin.AUTO) || customReader != null) {
-            cb.add(", $S", originName);
-        }
-
         if (customReader != null) {
-            cb.add(", $T.class", TypeName.get(customReader));
-            customReaderCT = new ClassType(getProcessorContext().getProcessingEnv(), (DeclaredType) customReader);
+            optionsCode.add(".$N($T.class)", RestletReadOptions.CUSTOM_READER_METHOD, TypeName.get(customReader));
+            customReaderCT = new ClassType(processorContext().processingEnv(), (DeclaredType) customReader);
         }
 
-        cb.add(")");
+        optionsCode.add(".$N()", RestletReadOptions.BUILD_METHOD);
 
-        return new HttpTRContextElement(teleParam, cb.build(), paramName, originName, customReaderCT);
+        return new TeleHttpReadElement(teleParam,
+                null,
+                optionsCode.build(),
+                paramName,
+                originName,
+                customReaderCT
+        );
     }
 
     @Override
-    protected TWContextElement createWritingContext(TeleMethodElement teleMethod) {
-        CodeBlock.Builder cb = CodeBlock.builder();
-        cb.add("$T.$N(", ClassName.get(RestletTWContext.class), RestletTWContext.OF_METHOD);
+    protected TeleWriteElement createTeleWrite(TeleCommandElement teleCommand) {
+        CodeBlock.Builder optionsCode = CodeBlock.builder();
+        optionsCode.add("$T.$N(", ClassName.get(RestletWriteOptions.class), RestletWriteOptions.BUILDER_METHOD);
+        ServiceCodegenUtils.generateTeleResultType(teleCommand, optionsCode);
+        optionsCode.add(")");
 
-        ServiceCodegenUtils.generateTeleResultType(teleMethod, cb);
-
-        TypeMirror customWriter = getCustomWriterClass(teleMethod);
+        TypeMirror customWriter = TeleHttpCodegenUtils.customWriterClass(teleCommand);
         ClassType customWriterCT = null;
         if (customWriter != null) {
-            cb.add(", $T.class", TypeName.get(customWriter));
-            customWriterCT = new ClassType(getProcessorContext().getProcessingEnv(), (DeclaredType) customWriter);
+            // .customWriter(CustomWriter.class)
+            optionsCode.add(".$N($T.class)", RestletWriteOptions.CUSTOM_WRITER_METHOD, TypeName.get(customWriter));
+            customWriterCT = new ClassType(processorContext().processingEnv(), (DeclaredType) customWriter);
         }
-        cb.add(")");
-        return new HttpTWContextElement(teleMethod, cb.build(), customWriterCT);
-    }
 
-    protected TypeMirror getCustomWriterClass(TeleMethodElement teleMethod) {
-        var wrAnn = teleMethod.getServiceMethod().getOriginMethod().getAnnotation(RestletResponseWriter.class);
-        if (wrAnn == null) {
-            wrAnn = teleMethod.getParentTeleFacade().getParentService().getOriginClass().getAnnotation(RestletResponseWriter.class);
-        }
-        if (wrAnn == null) {
-            return null;
-        }
-        return wrAnn.getValueTypeMirror(a -> a.value());
+        // .build()
+        optionsCode.add(".$N()", RestletWriteOptions.BUILD_METHOD);
+
+        return new TeleHttpWriteElement(teleCommand, null, optionsCode.build(), customWriterCT);
     }
 
     @Override
-    public void onTeleEntryParsed(TeleEntryElement teleEntry) {
-        super.onTeleEntryParsed(teleEntry);
-        if (teleEntry instanceof TeleBatchFieldElement) {
-            AnnotationAssist<ParamName> paramNameAnn = teleEntry.getOriginElement().getAnnotation(ParamName.class);
+    public void onTeleParameterParsed(TeleParameterElement teleParam) {
+        super.onTeleParameterParsed(teleParam);
+        if (teleParam instanceof TeleCompositionFieldElement p) {
+            AnnotationAssist<ParamName> paramNameAnn = p.originVariable().annotation(ParamName.class);
             if (paramNameAnn == null) {
                 return;
             }
-            ((TeleBatchFieldElement) teleEntry).setName(paramNameAnn.unwrap().value());
+            p.setName(paramNameAnn.unwrap().value());
         }
     }
 }

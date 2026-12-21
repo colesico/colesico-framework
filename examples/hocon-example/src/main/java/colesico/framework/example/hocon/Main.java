@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,10 +22,10 @@ import colesico.framework.ioc.IocBuilder;
 
 public class Main {
 
-    public static void main(String[] args) {
+    static void main(String[] args) {
         MyService srv = IocBuilder.create().build().instance(MyService.class);
 
-        System.out.println("Config obj: "+srv.getMyConfig());
-        System.out.println("Config val: "+srv.getAppConfig().getVal());
+        System.out.println("Config obj: " + srv.getMyConfig());
+        System.out.println("Config val: " + srv.getAppConfig().getVal());
     }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,20 +16,20 @@
 
 package colesico.framework.service.codegen.model;
 
-import com.squareup.javapoet.MethodSpec;
+import com.palantir.javapoet.MethodSpec;
 
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Represents service custom method
+ * Represents service proxy auxiliary custom method
  */
 public final class CustomMethodElement {
 
     /**
-     * Parent service ref
+     * Parent service element ref
      */
-    protected ServiceElement parentService;
+    ServiceElement parentService;
 
     /**
      * Method spec
@@ -47,19 +47,19 @@ public final class CustomMethodElement {
         this.properties = new HashMap();
     }
 
-    public MethodSpec getSpec() {
+    public MethodSpec spec() {
         return spec;
     }
 
-    public String getName() {
-        return spec.name;
+    public String name() {
+        return spec.name();
     }
 
-    public ServiceElement getParentService() {
+    public ServiceElement parentService() {
         return parentService;
     }
 
-    public <P> P getProperty(Class<P> propertyClass) {
+    public <P> P property(Class<P> propertyClass) {
         return (P) properties.get(propertyClass);
     }
 

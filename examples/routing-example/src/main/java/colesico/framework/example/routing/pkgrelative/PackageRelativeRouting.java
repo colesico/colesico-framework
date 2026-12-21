@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,8 +16,7 @@
 
 package colesico.framework.example.routing.pkgrelative;
 
-import colesico.framework.router.Route;
-import colesico.framework.weblet.HtmlResponse;
+import colesico.framework.httprouter.Route;
 import colesico.framework.weblet.Weblet;
 
 /**
@@ -31,15 +30,15 @@ public class PackageRelativeRouting {
     // http://localhost:8080/api/v1.0/relative/say-hallo
     // /api/v1.0 + /relative + /say-hallo
     @Route("say-hallo")
-    public HtmlResponse hallo() {
-        return HtmlResponse.of("Hallo");
+    public String hallo() {
+        return "Hallo";
     }
 
     // http://localhost:8080/api/v1.0/relative/say-hei
     @Route("./say-hei")
     // Equivalent @Route("say-hei")
-    public HtmlResponse hei() {
-        return HtmlResponse.of("Hei");
+    public String hei() {
+        return "Hei";
     }
 
 }

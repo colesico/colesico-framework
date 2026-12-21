@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,14 +17,18 @@ package colesico.framework.http;
 
 import colesico.framework.ioc.key.Key;
 import colesico.framework.ioc.key.TypeKey;
+import colesico.framework.ioc.scope.TaskScope;
 
 /**
  * Contains data relating to the current http request processing.
- * This context must be placed to thread scope to be accessible for other framework components
+ * This context must be placed to {@link TaskScope}
+ * to be accessible for other framework components
  */
 public final class HttpContext {
 
-    // Thread scope key to hold this context
+    /**
+     * {@link TaskScope}  key to hold this context
+     */
     public static final Key<HttpContext> SCOPE_KEY = new TypeKey<>(HttpContext.class);
 
     private HttpRequest request;
@@ -35,12 +39,12 @@ public final class HttpContext {
         this.response = response;
     }
 
-    public HttpRequest getRequest() {
+    public HttpRequest request() {
         return request;
     }
 
 
-    public HttpResponse getResponse() {
+    public HttpResponse response() {
         return response;
     }
 

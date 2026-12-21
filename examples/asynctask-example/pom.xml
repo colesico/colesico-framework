@@ -5,7 +5,7 @@
     <parent>
         <groupId>net.colesico.framework</groupId>
         <artifactId>colesico-framework</artifactId>
-        <version>5.3.1-SNAPSHOT</version>
+        <version>6.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
@@ -13,7 +13,7 @@
     <artifactId>asynctask-example</artifactId>
 
     <packaging>jar</packaging>
-    <name>Colesico example - Async Tasks</name>
+    <name>Example - Colesico Async Tasks</name>
 
     <properties>
     </properties>
@@ -22,7 +22,7 @@
         <!-- Colesico -->
         <dependency>
             <groupId>net.colesico.framework</groupId>
-            <artifactId>colesico-bundle-base</artifactId>
+            <artifactId>colesico-service</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -33,9 +33,14 @@
 
         <!-- Logger -->
         <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-            <version>${logback.verion}</version>
+            <groupId>org.tinylog</groupId>
+            <artifactId>slf4j-tinylog</artifactId>
+            <version>${tinylog.verion}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.tinylog</groupId>
+            <artifactId>tinylog-impl</artifactId>
+            <version>${tinylog.verion}</version>
         </dependency>
 
         <!-- Tests -->
@@ -62,12 +67,12 @@
                     <annotationProcessorPaths>
                         <path>
                             <groupId>net.colesico.framework</groupId>
-                            <artifactId>colesico-bundle-base</artifactId>
+                            <artifactId>colesico-service</artifactId>
                             <version>${project.version}</version>
                         </path>
                         <path>
                             <groupId>net.colesico.framework</groupId>
-                            <artifactId>colesico-eventbus</artifactId>
+                            <artifactId>colesico-asynctask</artifactId>
                             <version>${project.version}</version>
                         </path>
                         <!-- Enable compile time log -->

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,8 +17,6 @@
 package colesico.framework.ioc.internal;
 
 import colesico.framework.ioc.AmbiguousDependencyException;
-import colesico.framework.ioc.Ioc;
-import colesico.framework.ioc.IocBuilder;
 import colesico.framework.ioc.IocException;
 import colesico.framework.ioc.conditional.Condition;
 import colesico.framework.ioc.conditional.ConditionContext;
@@ -45,9 +43,15 @@ public class CatalogImpl implements Catalog {
     }
 
     @Override
-    public <T> boolean accept(Key<T> key, Condition condition, Substitution substitution, boolean polyproducing) {
+    public <T> boolean accept(Key<T> key, Condition condition, Substitution substitution, Integer polyproduce) {
+        log.trace("Accept ioc factory for key: {}; condition: {}; substitution: {}; polyproduce:{}", key, condition, substitution, polyproduce);
 
-        curEntry = new CatalogEntry(key, condition, substitution, polyproducing);
+        // for older version ioclets compatibility
+        if (substitution == null) {
+            substitution = Substitution.REGULAR;
+        }
+
+        curEntry = new CatalogEntry(key, condition, substitution, polyproduce);
 
         // Check condition
         if ((condition != null) && !condition.isMet(conditionContext)) {
@@ -61,40 +65,27 @@ public class CatalogImpl implements Catalog {
             return true;
         }
 
+        // Check non-matching polyproducing
+        if ((curEntry.polyproduce() == null) ^ (prevEntry.polyproduce() == null)) {
+            throw new IocException("Polyproducing mismatch for key: " + key);
+        }
+
         // Check substitution
-        if (curEntry.getSubstitution() != null || prevEntry.getSubstitution() != null) {
+        if (curEntry.substitution().rank() > prevEntry.substitution().rank()) {
+            curEntry.setAction(EntryAction.SUBSTITUTE);
+            return true;
+        }
 
-            if (curEntry.isPolyproducing() != prevEntry.isPolyproducing()) {
-                throw new IocException("Substitution polyproducing mismatch for key: " + key);
-            }
-
-            if (curEntry.getSubstitution() != null && prevEntry.getSubstitution() != null) {
-
-                if (curEntry.getSubstitution().getRank() > prevEntry.getSubstitution().getRank()) {
-                    curEntry.setAction(EntryAction.SUBSTITUTE);
-                    return true;
-                }
-
-                if (curEntry.getSubstitution().getRank() < prevEntry.getSubstitution().getRank()) {
-                    curEntry.setAction(EntryAction.NONE);
-                    return false;
-                }
-
-                throw new AmbiguousDependencyException("Ambiguous substitution definition for key: " + key);
-            }
-
-            if (curEntry.getSubstitution() != null && prevEntry.getSubstitution() == null) {
-                curEntry.setAction(EntryAction.SUBSTITUTE);
-                return true;
-            }
-
-            // curEntry.getSubstitution() == null && prevEntry.getSubstitution() != null
+        if (curEntry.substitution().rank() < prevEntry.substitution().rank()) {
             curEntry.setAction(EntryAction.NONE);
             return false;
         }
 
-        if (curEntry.isPolyproducing() && prevEntry.isPolyproducing()) {
-            curEntry.setAction(EntryAction.APPEND);
+        // Check polyproduce is specified
+        if (curEntry.polyproduce() != null) {
+            var action = curEntry.polyproduce() < prevEntry.polyproduce() ?
+                    EntryAction.PREPEND : EntryAction.APPEND;
+            curEntry.setAction(action);
             return true;
         }
 
@@ -104,27 +95,32 @@ public class CatalogImpl implements Catalog {
 
     @Override
     public <T> void add(Factory<T> factory) {
+        log.trace("Add ioc factory for key: {}; action: {}", curEntry.key(), curEntry.action());
         curEntry.setFactory(factory);
-        switch (curEntry.getAction()) {
+        switch (curEntry.action()) {
             case NONE:
                 throw new IocException("Cataloging is not permitted");
             case PUT:
             case SUBSTITUTE:
-                entriesMap.put(curEntry.getKey(), curEntry);
+                entriesMap.put(curEntry.key(), curEntry);
                 return;
             case APPEND:
-                CatalogEntry<?> prevEntry = entriesMap.put(curEntry.getKey(), curEntry);
-                curEntry.getFactory().setNext(prevEntry.getFactory());
+                CatalogEntry<?> prevEntry = entriesMap.get(curEntry.key());
+                prevEntry.setLastFactory(curEntry.factory());
+                return;
+            case PREPEND:
+                prevEntry = entriesMap.put(curEntry.key(), curEntry);
+                curEntry.setNextFactory(prevEntry.factory());
                 return;
             default:
-                throw new IocException("Unsupported catalog action: " + curEntry.getAction());
+                throw new IocException("Unsupported catalog action: " + curEntry.action());
         }
     }
 
-    public Map<Key<?>, Factory<?>> getFactories() {
+    public Map<Key<?>, Factory<?>> factories() {
         Map<Key<?>, Factory<?>> result = new HashMap<>();
         for (CatalogEntry entry : entriesMap.values()) {
-            result.put(entry.getKey(), entry.getFactory());
+            result.put(entry.key(), entry.factory());
         }
         return result;
     }

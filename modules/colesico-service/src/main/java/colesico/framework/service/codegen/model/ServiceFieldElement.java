@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,18 +16,18 @@
 
 package colesico.framework.service.codegen.model;
 
-import com.squareup.javapoet.FieldSpec;
-import com.squareup.javapoet.TypeName;
+import com.palantir.javapoet.FieldSpec;
+import com.palantir.javapoet.TypeName;
 
 /**
- * Represents service custom filed
+ * Represents service proxy custom filed
  */
 public final class ServiceFieldElement {
 
     /**
      * Parent service ref
      */
-    protected ServiceElement parentService;
+    ServiceElement parentService;
 
     /**
      * Field spec
@@ -53,17 +53,20 @@ public final class ServiceFieldElement {
         this.spec = spec;
     }
 
+    /**
+     *  Mark field to be injected
+     */
     public ServiceFieldElement inject() {
-        this.injectAs = spec.type;
+        this.injectAs = spec.type();
         return this;
     }
 
-    public ServiceFieldElement setInjectAs(TypeName injectingTypenName) {
-        this.injectAs = injectingTypenName;
+    public ServiceFieldElement setInjectAs(TypeName injectingTypeName) {
+        this.injectAs = injectingTypeName;
         return this;
     }
 
-    public String getNamed() {
+    public String named() {
         return named;
     }
 
@@ -72,7 +75,7 @@ public final class ServiceFieldElement {
         return this;
     }
 
-    public TypeName getClassed() {
+    public TypeName classed() {
         return classed;
     }
 
@@ -81,23 +84,23 @@ public final class ServiceFieldElement {
         return this;
     }
 
-    public String getName() {
-        return spec.name;
+    public String name() {
+        return spec.name();
     }
 
-    public String getTypeName() {
-        return spec.type.toString();
+    public String typeName() {
+        return spec.type().toString();
     }
 
-    public FieldSpec getSpec() {
+    public FieldSpec spec() {
         return spec;
     }
 
-    public TypeName getInjectAs() {
+    public TypeName injectAs() {
         return injectAs;
     }
 
-    public ServiceElement getParentService() {
+    public ServiceElement parentService() {
         return parentService;
     }
 

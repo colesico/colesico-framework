@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -31,4 +31,9 @@ import java.lang.annotation.*;
 @Inherited
 @Documented
 public @interface Polyproduce {
+
+    /**
+     * Instance factories order ( including for {@link Polysupplier} )
+     */
+    int order() default 0;
 }

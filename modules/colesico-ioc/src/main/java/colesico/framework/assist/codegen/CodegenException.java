@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,13 +17,14 @@
 package colesico.framework.assist.codegen;
 
 import colesico.framework.assist.codegen.model.ParserElement;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.AnnotationMirror;
 import javax.lang.model.element.Element;
 import javax.tools.Diagnostic;
+
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
+import static colesico.framework.assist.StringUtils.isBlank;
 
 /**
  * An exception thrown while code generation in error case
@@ -40,18 +41,18 @@ public class CodegenException extends RuntimeException {
         this.annotation = a;
     }
 
-    public Element getElement() {
+    public Element element() {
         return element;
     }
 
-    public AnnotationMirror getAnnotation() {
+    public AnnotationMirror annotation() {
         return annotation;
     }
 
     public void print(ProcessingEnvironment processingEnv, Element defaultElement) {
         String message = getMessage();
-        if (StringUtils.isEmpty(message)) {
-            message = ExceptionUtils.getRootCauseMessage(this);
+        if (isBlank(message)) {
+            message = getRootCauseMessage(this);
         }
 
         if (element != null && annotation != null) {

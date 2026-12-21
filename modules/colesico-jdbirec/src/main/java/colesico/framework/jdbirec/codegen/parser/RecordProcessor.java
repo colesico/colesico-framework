@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,13 +16,13 @@
 
 package colesico.framework.jdbirec.codegen.parser;
 
+import colesico.framework.assist.ExceptionUtils;
 import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.FrameworkAbstractProcessor;
 import colesico.framework.assist.codegen.model.ClassElement;
-import colesico.framework.jdbirec.RecordKitConfig;
+import colesico.framework.jdbirec.RecordKit;
 import colesico.framework.jdbirec.codegen.generator.RecordKitGenerator;
-import colesico.framework.jdbirec.codegen.model.ViewSetElement;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import colesico.framework.jdbirec.codegen.model.RecordKitElement;
 
 import javax.annotation.processing.RoundEnvironment;
 import javax.lang.model.element.Element;
@@ -35,35 +35,35 @@ import java.util.Set;
 public class RecordProcessor extends FrameworkAbstractProcessor {
 
     private RecordKitParser recordKitParser;
-    private RecordKitGenerator recordHelperGenerator;
+    private RecordKitGenerator recordKitGenerator;
 
     public RecordProcessor() {
         super();
     }
 
     @Override
-    protected Class<? extends Annotation>[] getSupportedAnnotations() {
-        return new Class[]{RecordKitConfig.class};
+    protected Class<? extends Annotation>[] supportedAnnotations() {
+        return new Class[]{RecordKit.class};
     }
 
     @Override
     protected void onInit() {
         recordKitParser = new RecordKitParser(processingEnv);
-        recordHelperGenerator = new RecordKitGenerator(processingEnv);
+        recordKitGenerator = new RecordKitGenerator(processingEnv);
     }
 
     @Override
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
-        for (Element elm : roundEnv.getElementsAnnotatedWith(RecordKitConfig.class)) {
+        for (Element elm : roundEnv.getElementsAnnotatedWith(RecordKit.class)) {
             if (!(elm.getKind() == ElementKind.INTERFACE)) {
                 throw CodegenException.of().element(elm).message("Not an interface").build();
             }
             TypeElement recordKitClass;
             try {
                 recordKitClass = (TypeElement) elm;
-                logger.debug("Processing record kit interface: " + recordKitClass.getSimpleName());
-                ViewSetElement views = recordKitParser.parse(ClassElement.fromElement(processingEnv, recordKitClass));
-                recordHelperGenerator.generate(views);
+                logger.debug("Processing record kit interface: {} ", recordKitClass.getSimpleName());
+                RecordKitElement recordKit = recordKitParser.parseRecordKit(ClassElement.of(processingEnv, recordKitClass));
+                recordKitGenerator.generate(recordKit);
             } catch (CodegenException ce) {
                 String message = "Error processing class '" + elm.toString() + "': " + ce.getMessage();
                 logger.debug(message);

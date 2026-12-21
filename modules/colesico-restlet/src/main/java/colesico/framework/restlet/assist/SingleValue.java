@@ -2,13 +2,13 @@ package colesico.framework.restlet.assist;
 
 /**
  * Single value holder.
- * Indent to pass primitive values with rest json
+ * Indent to  pass primitive items with rest json
  */
 public class SingleValue<V> {
 
     private V value;
 
-    public V getValue() {
+    public V value() {
         return value;
     }
 

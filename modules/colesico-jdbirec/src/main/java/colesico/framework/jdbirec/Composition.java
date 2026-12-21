@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,38 +20,75 @@ import java.lang.annotation.*;
 
 
 /**
- * Fields composition marker.  (analogue of JPA @Embedded)
+ * Fields composition marker.
+ * Analogue of JPA @Embedded.
  */
 @Documented
-@Target(ElementType.FIELD)
+@Target({ElementType.FIELD, ElementType.TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @Repeatable(Compositions.class)
 @Inherited
 public @interface Composition {
 
     /**
-     * Composition columns name prefix.
-     * This value is used to set the general prefix for names of the composition columns
+     * Composition name.
+     * Alias for composition field name.
+     * If not specified, will take the value of the composition field name.
+     * This name is useful for composition columns renaming.
      */
-    String columnsPrefix() default "";
+    String name() default "";
 
     /**
-     * Columns to be used from composition class and nested classes.
-     * If specified, imports only listed columns.
-     * If not specified imports all not virtual columns.
+     * Tag filter for nested columns and compositions
+     *
+     * @see TagFilter()
+     * @see Column#tags()
      */
-    BindColumn[] columns() default {};
+    TagFilter tagFilter() default @TagFilter;
 
-    //TODO: columns usage flag: AUTO (default), ALL
+
+    // Substitution to composition name + '_' + column name
+    String RN_PREFIX = "@prefix";
+
+    // Substitution to origin column name
+    String RN_COLUMN_NAME = "@column";
+
+    // Substitution to column composition name
+    String RN_COMPOSITION_NAME = "@composition";
 
     /**
-     * If specified creates composition object only if key column value is not null
+     * Composition columns renaming strategy.
+     * <p>
+     * If not specified, the column names remain unchanged.
+     * Examples:
+     * foo_@column_bar ->  foo_{@link Column#name()}_bar
+     * foo_@field_bar -> foo_[composition filed name]_bar
+     * </p>
      */
-    String keyColumn() default "";
+    String renaming() default "";
 
     /**
-     * @return
-     * @see RecordKitConfig#views()
+     * Composition columns overriding
      */
-    String[] views() default {RecordView.ALL_VIEWS};
+    ColumnOverriding[] columnOverriding() default {};
+
+    /**
+     * If FALSE, creates composition object only if any column value is not null,
+     * otherwise the composition object will be created regardless of the column values,
+     * i.e. even if all column values are null
+     */
+    boolean nullInstace() default true;
+
+    /**
+     * Interpret the composition as join record
+     * (for query like: select from table join table2...)
+     */
+    boolean join() default false;
+
+    /**
+     * Composition tags
+     *
+     * @see TagFilter
+     */
+    String[] tags() default {};
 }

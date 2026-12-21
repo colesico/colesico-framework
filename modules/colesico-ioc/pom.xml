@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ~ Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+  ~ Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -23,14 +23,14 @@
     <parent>
         <groupId>net.colesico.framework</groupId>
         <artifactId>colesico-framework</artifactId>
-        <version>5.3.1-SNAPSHOT</version>
+        <version>6.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
     <artifactId>colesico-ioc</artifactId>
     <packaging>jar</packaging>
 
-    <name>Colesico IoC Module</name>
+    <name>Colesico IoC</name>
     <description>
         Colesico framework dependencies injection container
     </description>
@@ -47,25 +47,19 @@
             <version>${slf4j.version}</version>
         </dependency>
 
-        <!-- Commons-Lang for annotation processing. Can be excluded at runtime -->
-        <dependency>
-            <groupId>org.apache.commons</groupId>
-            <artifactId>commons-lang3</artifactId>
-            <version>${commons-lang3.version}</version>
-        </dependency>
-
         <!-- Java poet for code generation at annotation processing. Can be excluded at runtime -->
         <dependency>
-            <groupId>com.squareup</groupId>
+            <groupId>com.palantir.javapoet</groupId>
             <artifactId>javapoet</artifactId>
-            <version>${javapoet.version}</version>
+            <version>${palantir-javapoet.version}</version>
+            <scope>compile</scope>
         </dependency>
 
         <!-- Injection -->
         <dependency>
-            <groupId>javax.inject</groupId>
-            <artifactId>javax.inject</artifactId>
-            <version>${javax.inject.version}</version>
+            <groupId>jakarta.inject</groupId>
+            <artifactId>jakarta.inject-api</artifactId>
+            <version>${jakarta.inject-api.version}</version>
         </dependency>
 
     </dependencies>

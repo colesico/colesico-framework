@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,6 +16,9 @@
 
 package colesico.framework.config;
 
+import colesico.framework.ioc.production.Classed;
+import colesico.framework.ioc.scope.Unscoped;
+
 import java.lang.annotation.*;
 
 /**
@@ -25,7 +28,7 @@ import java.lang.annotation.*;
  *
  * @author Vladlen Larionov
  * @see ConfigModel
- * @see DefaultConfig
+ * @see DefaultMessage
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.TYPE)
@@ -42,6 +45,7 @@ public @interface ConfigPrototype {
     /**
      * The class that the configuration will be injected to.
      * This value is used for MESSAGE config model to specify the target for that this config is designed.
+     * Target bean should be {@link Unscoped} and produced with {@link Classed} by config prototype class.
      */
     Class<?> target() default Object.class;
 }

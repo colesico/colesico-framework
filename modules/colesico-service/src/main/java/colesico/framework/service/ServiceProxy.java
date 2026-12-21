@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -25,13 +25,11 @@ public interface ServiceProxy {
 
     String SERVICE_CLASS_SUFFIX = "Service";
     String PROXY_CLASS_SUFFIX = "Proxy";
-    String GET_SERVICE_ORIGIN_METHOD = "getServiceOrigin";
+    String SERVICE_ORIGIN_METHOD = "serviceOrigin";
 
     /**
      * Returns service origin class (i.e. class on which this proxy is based)
-     *
-     * @return
      */
-    Class<?> getServiceOrigin();
+    Class<?> serviceOrigin();
 
 }

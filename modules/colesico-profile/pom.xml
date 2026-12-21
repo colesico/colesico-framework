@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ~ Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+  ~ Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -23,14 +23,14 @@
     <parent>
         <groupId>net.colesico.framework</groupId>
         <artifactId>colesico-framework</artifactId>
-        <version>5.3.1-SNAPSHOT</version>
+        <version>6.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
     <artifactId>colesico-profile</artifactId>
     <packaging>jar</packaging>
 
-    <name>Colesico Profile Module</name>
+    <name>Colesico Profile</name>
     <description>
         Colesico framework localization profile service
     </description>
@@ -51,6 +51,12 @@
             <artifactId>colesico-config</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <dependency>
+            <groupId>net.colesico.framework</groupId>
+            <artifactId>colesico-security</artifactId>
+            <version>${project.version}</version>
+            <scope>compile</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -64,6 +70,11 @@
                         <path>
                             <groupId>net.colesico.framework</groupId>
                             <artifactId>colesico-ioc</artifactId>
+                            <version>${project.version}</version>
+                        </path>
+                        <path>
+                            <groupId>net.colesico.framework</groupId>
+                            <artifactId>colesico-config</artifactId>
                             <version>${project.version}</version>
                         </path>
                         <!-- Enable compilation debug log -->

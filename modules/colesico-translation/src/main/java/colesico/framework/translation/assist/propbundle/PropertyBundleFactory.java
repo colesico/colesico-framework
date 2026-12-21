@@ -1,7 +1,9 @@
 package colesico.framework.translation.assist.propbundle;
 
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import colesico.framework.resource.ResourceResolver;
+import colesico.framework.resource.l10n.ObjectiveQualifiers;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -9,48 +11,51 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.text.MessageFormat;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Locale;
 import java.util.Properties;
 
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
+import static colesico.framework.assist.StringUtils.isBlank;
+
+@Singleton
 public class PropertyBundleFactory {
 
-    private static final Logger log = LoggerFactory.getLogger(PropertyBundleFactory.class);
+    protected static final Logger log = LoggerFactory.getLogger(PropertyBundleFactory.class);
 
-    private final PropertyBundleCache cache;
-    private final ResourceNameRewriter resourceNameRewriter;
+    protected final PropertyBundleCache cache;
 
-    public PropertyBundleFactory(PropertyBundleCache cache, ResourceNameRewriter resourceNameRewriter) {
+    protected final ResourceResolver resourceResolver;
+
+    public PropertyBundleFactory(PropertyBundleCache cache, ResourceResolver resourceResolver) {
         this.cache = cache;
-        this.resourceNameRewriter = resourceNameRewriter;
+        this.resourceResolver = resourceResolver;
     }
 
-    public PropertyBundle getBundle(String baseName, Locale locale) {
-        if (StringUtils.isEmpty(baseName)) {
+    @Inject
+    public PropertyBundle getBundle(String baseName) {
+        if (isBlank(baseName)) {
             throw new IllegalArgumentException("Base name is empty");
-        } else if (locale == null) {
-            throw new NullPointerException("Locale is null");
         }
-
-        PropertyBundleCache.Key key = new PropertyBundleCache.Key(baseName, locale);
+        ObjectiveQualifiers qualifiers = resourceResolver.objectiveQualifiers();
+        PropertyBundleCache.Key key = new PropertyBundleCache.Key(baseName, qualifiers);
         PropertyBundle bundle = cache.get(key);
         if (bundle == null) {
-            bundle = loadBundle(baseName, locale);
+            bundle = loadBundle(baseName);
             cache.set(key, bundle);
         }
 
         return bundle;
     }
 
-    protected PropertyBundle loadBundle(String baseName, Locale locale) {
+    protected PropertyBundle loadBundle(String baseName) {
 
         PropertyBundle bundle = null;
 
-        for (Locale candidate : getCandidateLocales(locale)) {
-            Properties properties = loadProperties(baseName, candidate);
+        String[] localizedNames = resourceResolver.resolutions(baseName);
+
+        for (String localizedName : localizedNames) {
+            Properties properties = loadProperties(localizedName + ".properties");
             if (properties != null) {
-                bundle = new PropertyBundle(bundle, baseName, candidate, properties);
+                bundle = new PropertyBundle(bundle, localizedName, properties);
             }
         }
 
@@ -61,86 +66,29 @@ public class PropertyBundleFactory {
         return bundle;
     }
 
-    /**
-     * Default locale candidates implementation
-     */
-    protected List<Locale> getCandidateLocales(Locale locale) {
-
-        String language = locale.getLanguage();
-        String country = locale.getCountry();
-        String variant = locale.getVariant();
-
-        List<Locale> list = new LinkedList<>();
-
-        list.add(Locale.ROOT);
-
-        if (!language.isEmpty()) {
-            list.add(new Locale(language, "", ""));
-        }
-
-        if (!country.isEmpty()) {
-            list.add(new Locale(language, country, ""));
-        }
-
-        if (!variant.isEmpty()) {
-            list.add(new Locale(language, country, variant));
-        }
-
-        return list;
-
-    }
-
-    protected String toResourceName(String baseName, Locale locale) {
-
-        String language = locale.getLanguage();
-        String country = locale.getCountry();
-        String variant = locale.getVariant();
-
-        StringBuilder sb = new StringBuilder(baseName.length() + 20);
-        sb.append(baseName.replace('.', '/'));
-
-        if (!language.isEmpty()) {
-            sb.append('_').append(language);
-            if (!variant.isEmpty()) {
-                sb.append('_').append(country).append('_').append(variant);
-            } else if (!country.isEmpty()) {
-                sb.append('_').append(country);
-            }
-        }
-
-        String resourceName = sb.append(".properties").toString();
-
-        if (resourceNameRewriter != null) {
-            log.debug("Resource name before rewrite: {}", resourceName);
-            resourceName = resourceNameRewriter.rewrite(resourceName);
-        }
-
-        return resourceName;
-
-    }
-
-    protected Properties loadProperties(String baseName, Locale locale) {
-        String resourceName = toResourceName(baseName, locale);
+    protected Properties loadProperties(String resourceName) {
         log.debug("Load properties from resource: {}", resourceName);
 
         Properties prop = new Properties();
 
-        InputStream in = getClass().getClassLoader().getResourceAsStream(resourceName);
+        InputStream in = Thread.currentThread().getContextClassLoader().getResourceAsStream(resourceName);
+
         if (in == null) {
             return null;
         }
+
         try (InputStreamReader isr = new InputStreamReader(in, StandardCharsets.UTF_8);) {
             prop.load(isr);
             return prop;
         } catch (Exception ex) {
-            String errMsg = MessageFormat.format("Error loading properties file: {0}; Cause message: {1}", resourceName, ExceptionUtils.getRootCauseMessage(ex));
+            String errMsg = MessageFormat.format("Error loading properties file: {0}; Cause message: {1}", resourceName, getRootCauseMessage(ex));
             log.error(errMsg);
             throw new RuntimeException(errMsg, ex);
         } finally {
             try {
                 in.close();
             } catch (Exception ex) {
-                String errMsg = MessageFormat.format("Error closing properties file: {0}; Cause message: {1}", resourceName, ExceptionUtils.getRootCauseMessage(ex));
+                String errMsg = MessageFormat.format("Error closing properties file: {0}; Cause message: {1}", resourceName, getRootCauseMessage(ex));
                 log.error(errMsg);
                 throw new RuntimeException(errMsg, ex);
             }

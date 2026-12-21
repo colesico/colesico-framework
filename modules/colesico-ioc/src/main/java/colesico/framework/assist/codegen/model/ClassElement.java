@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +18,6 @@ package colesico.framework.assist.codegen.model;
 
 import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.CodegenUtils;
-import org.apache.commons.lang3.StringUtils;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.Element;
@@ -36,6 +35,8 @@ import java.util.Objects;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import static colesico.framework.assist.StringUtils.isBlank;
+
 public class ClassElement extends ParserElement {
 
     protected final TypeElement originElement;
@@ -47,7 +48,7 @@ public class ClassElement extends ParserElement {
         this.originType = originType;
     }
 
-    public static ClassElement fromClass(ProcessingEnvironment processingEnv, Class clazz) {
+    public static ClassElement of(ProcessingEnvironment processingEnv, Class clazz) {
         if (clazz == null) {
             throw CodegenException.of().message("class is  null").build();
         }
@@ -56,8 +57,8 @@ public class ClassElement extends ParserElement {
         return new ClassElement(processingEnv, element, type);
     }
 
-    public static ClassElement fromClassName(ProcessingEnvironment processingEnv, String className) {
-        if (StringUtils.isEmpty(className)) {
+    public static ClassElement of(ProcessingEnvironment processingEnv, String className) {
+        if (isBlank(className)) {
             throw CodegenException.of().message("className is empty").build();
         }
         TypeElement element = processingEnv.getElementUtils().getTypeElement(className);
@@ -68,7 +69,7 @@ public class ClassElement extends ParserElement {
         return new ClassElement(processingEnv, element, type);
     }
 
-    public static ClassElement fromElement(ProcessingEnvironment processingEnv, TypeElement element) {
+    public static ClassElement of(ProcessingEnvironment processingEnv, TypeElement element) {
         if (element == null) {
             throw CodegenException.of().message("classElement is null").build();
         }
@@ -79,7 +80,7 @@ public class ClassElement extends ParserElement {
         return new ClassElement(processingEnv, element, type);
     }
 
-    public static ClassElement fromType(ProcessingEnvironment processingEnv, DeclaredType type) {
+    public static ClassElement of(ProcessingEnvironment processingEnv, DeclaredType type) {
         if (type == null) {
             throw CodegenException.of().message("classType is null").build();
         }
@@ -92,33 +93,33 @@ public class ClassElement extends ParserElement {
         return originElement;
     }
 
-    public String getName() {
+    public String name() {
         return originElement.getQualifiedName().toString();
     }
 
-    public String getSimpleName() {
+    public String simpleName() {
         return originElement.getSimpleName().toString();
     }
 
     @Override
-    public DeclaredType getOriginType() {
+    public DeclaredType originType() {
         return originType;
     }
 
-    public TypeMirror getMemberType(Element element) {
-        return getTypeUtils().asMemberOf(originType, element);
+    public TypeMirror memberType(Element element) {
+        return typeUtils().asMemberOf(originType, element);
     }
 
     public ClassType asClassType() {
-        return new ClassType(getProcessingEnv(), getOriginType());
+        return new ClassType(processingEnv(), originType());
     }
 
     /**
      * Return all class fields  (whether inherited or declared directly)
      */
-    public List<FieldElement> getFields() {
+    public List<FieldElement> fields() {
         List<FieldElement> result = new ArrayList<>();
-        List<? extends Element> members = getElementUtils().getAllMembers(originElement);
+        List<? extends Element> members = elementUtils().getAllMembers(originElement);
         List<VariableElement> fields = ElementFilter.fieldsIn(members);
         for (VariableElement field : fields) {
             result.add(new FieldElement(processingEnv, this, field));
@@ -126,8 +127,8 @@ public class ClassElement extends ParserElement {
         return result;
     }
 
-    public List<FieldElement> getFieldsFiltered(Predicate<FieldElement> filter) {
-        List<FieldElement> fields = getFields();
+    public List<FieldElement> fieldsFiltered(Predicate<FieldElement> filter) {
+        List<FieldElement> fields = fields();
         List<FieldElement> result = new ArrayList<>();
         for (FieldElement field : fields) {
             if (filter.test(field)) {
@@ -137,9 +138,9 @@ public class ClassElement extends ParserElement {
         return result;
     }
 
-    public List<MethodElement> getConstructors() {
+    public List<MethodElement> constructors() {
         List<MethodElement> result = new ArrayList<>();
-        List<? extends Element> members = getElementUtils().getAllMembers(originElement);
+        List<? extends Element> members = elementUtils().getAllMembers(originElement);
         List<ExecutableElement> methods = ElementFilter.constructorsIn(members);
         for (ExecutableElement method : methods) {
             TypeElement methodClass = (TypeElement) method.getEnclosingElement();
@@ -152,8 +153,8 @@ public class ClassElement extends ParserElement {
         return result;
     }
 
-    public List<MethodElement> getConstructorsFiltered(Predicate<MethodElement> filter) {
-        List<MethodElement> constrs = getConstructors();
+    public List<MethodElement> constructorsFiltered(Predicate<MethodElement> filter) {
+        List<MethodElement> constrs = constructors();
         List<MethodElement> result = new ArrayList<>();
         for (MethodElement method : constrs) {
             if (filter.test(method)) {
@@ -166,16 +167,16 @@ public class ClassElement extends ParserElement {
     /**
      * Return all class methods  (whether inherited or declared directly)
      */
-    public List<MethodElement> getMethods() {
+    public List<MethodElement> methods() {
         List<MethodElement> result = new ArrayList<>();
-        List<? extends Element> members = getElementUtils().getAllMembers(originElement);
+        List<? extends Element> members = elementUtils().getAllMembers(originElement);
         List<ExecutableElement> methods = ElementFilter.methodsIn(members);
         for (ExecutableElement method : methods) {
             TypeElement methodClass = (TypeElement) method.getEnclosingElement();
             if (CodegenUtils.isAssignable(Object.class, methodClass.asType(), processingEnv)) {
                 continue;
             }
-            ExecutableType methodType = (ExecutableType) getTypeUtils().asMemberOf(originType, method);
+            ExecutableType methodType = (ExecutableType) typeUtils().asMemberOf(originType, method);
             result.add(new MethodElement(processingEnv, this, method, methodType));
         }
         return result;
@@ -184,7 +185,7 @@ public class ClassElement extends ParserElement {
     /**
      * Return class declared directly methods (not inherited)
      */
-    public List<MethodElement> getDeclaredMethods() {
+    public List<MethodElement> declaredMethods() {
         List<MethodElement> result = new ArrayList<>();
         List<? extends Element> members = originElement.getEnclosedElements();
         List<ExecutableElement> methods = ElementFilter.methodsIn(members);
@@ -193,14 +194,14 @@ public class ClassElement extends ParserElement {
             if (CodegenUtils.isAssignable(Object.class, methodClass.asType(), processingEnv)) {
                 continue;
             }
-            ExecutableType methodType = (ExecutableType) getTypeUtils().asMemberOf(originType, method);
+            ExecutableType methodType = (ExecutableType) typeUtils().asMemberOf(originType, method);
             result.add(new MethodElement(processingEnv, this, method, methodType));
         }
         return result;
     }
 
-    public List<MethodElement> getMethodsFiltered(Predicate<MethodElement> filter) {
-        List<MethodElement> methods = getMethods();
+    public List<MethodElement> methodsFiltered(Predicate<MethodElement> filter) {
+        List<MethodElement> methods = methods();
         List<MethodElement> result = new ArrayList<>();
         for (MethodElement method : methods) {
             if (filter.test(method)) {
@@ -210,7 +211,7 @@ public class ClassElement extends ParserElement {
         return result;
     }
 
-    public ClassType getSuperClass() {
+    public ClassType superClass() {
         if (originElement.getSuperclass().getKind() == TypeKind.NONE) {
             return null;
         }
@@ -220,7 +221,7 @@ public class ClassElement extends ParserElement {
     /**
      * Returns all direct and inherited interfaces
      */
-    public List<ClassType> getInterfaces() {
+    public List<ClassType> interfaces() {
         List<ClassType> result = new ArrayList<>();
         ClassElement classElm = this;
         while (null != classElm) {
@@ -230,15 +231,15 @@ public class ClassElement extends ParserElement {
                     .collect(Collectors.toList());
             result.addAll(ifacesClassTypes);
 
-            ClassType superClass = classElm.getSuperClass();
+            ClassType superClass = classElm.superClass();
             classElm = superClass == null ? null : superClass.asClassElement();
         }
         return result;
     }
 
     public boolean isSameType(Class clazz) {
-        TypeMirror clazzTypeMirror = getElementUtils().getTypeElement(clazz.getCanonicalName()).asType();
-        return getTypeUtils().isSameType(clazzTypeMirror, originType);
+        TypeMirror clazzTypeMirror = elementUtils().getTypeElement(clazz.getCanonicalName()).asType();
+        return typeUtils().isSameType(clazzTypeMirror, originType);
     }
 
     @Override

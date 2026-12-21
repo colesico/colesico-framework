@@ -23,12 +23,12 @@
     <groupId>net.colesico.framework</groupId>
     <artifactId>colesico-framework</artifactId>
     <packaging>pom</packaging>
-    <version>5.3.1-SNAPSHOT</version>
+    <version>6.0.0</version>
+
     <name>Colesico Framework</name>
     <description>
-        Lightweight application framework for Java 11+
+        Lightweight application framework for Java 25+
     </description>
-
     <licenses>
         <license>
             <name>Apache License, Version 2.0</name>
@@ -36,8 +36,14 @@
             <distribution>repo</distribution>
         </license>
     </licenses>
-
     <url>https://github.com/colesico/colesico-framework</url>
+
+    <scm>
+        <url>https://github.com/colesico/colesico-framework</url>
+        <connection>scm:git:git://github.com/colesico/colesico-framework.git</connection>
+        <developerConnection>scm:git:ssh://git@github.com/colesico/colesico-framework.git</developerConnection>
+        <tag>HEAD</tag>
+    </scm>
 
     <developers>
         <developer>
@@ -45,73 +51,69 @@
         </developer>
     </developers>
 
-    <scm>
-        <url>https://github.com/colesico/colesico-framework</url>
-    </scm>
-
     <distributionManagement>
         <snapshotRepository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/content/repositories/snapshots</url>
+            <id>central</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
         </snapshotRepository>
-        <repository>
-            <id>ossrh</id>
-            <url>https://oss.sonatype.org/service/local/staging/deploy/maven2/</url>
-        </repository>
     </distributionManagement>
 
     <properties>
         <!-- Maven common -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
-        <java.version>17</java.version>
+        <java.version>25</java.version>
         <maven.compiler.source>${java.version}</maven.compiler.source>
         <maven.compiler.target>${java.version}</maven.compiler.target>
 
         <!-- Maven plugins -->
-        <maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
-        <maven-dependency-plugin.version>3.6.1</maven-dependency-plugin.version>
-        <asciidoctor-maven-plugin.version>2.2.4</asciidoctor-maven-plugin.version>
-        <maven-resources-plugin.version>3.3.1</maven-resources-plugin.version>
-        <maven-jar-plugin.version>3.3.0</maven-jar-plugin.version>
-        <versions-maven-plugin.version>2.16.0</versions-maven-plugin.version>
-        <maven-source-plugin.version>3.3.0</maven-source-plugin.version>
-        <maven-javadoc-plugin.version>3.6.2</maven-javadoc-plugin.version>
-        <maven-gpg-plugin.version>3.1.0</maven-gpg-plugin.version>
-        <nexus-staging-maven-plugin.version>1.6.13</nexus-staging-maven-plugin.version>
-        <spotbugs-maven-plugin.version>4.7.2.1</spotbugs-maven-plugin.version>
+        <maven-compiler-plugin.version>3.15.0</maven-compiler-plugin.version>
+        <maven-dependency-plugin.version>3.11.0</maven-dependency-plugin.version>
+        <asciidoctor-maven-plugin.version>3.2.0</asciidoctor-maven-plugin.version>
+        <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
+        <maven-jar-plugin.version>3.5.0</maven-jar-plugin.version>
+        <versions-maven-plugin.version>2.21.0</versions-maven-plugin.version>
+        <maven-source-plugin.version>3.4.0</maven-source-plugin.version>
+        <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+        <maven-gpg-plugin.version>3.2.8</maven-gpg-plugin.version>
+        <central-publishing-maven-plugin.version>0.12.0</central-publishing-maven-plugin.version>
+        <spotbugs-maven-plugin.version>4.10.2.0</spotbugs-maven-plugin.version>
 
-        <!-- Other -->
-        <commons-lang3.version>3.14.0</commons-lang3.version>
-        <commons-io.version>2.15.0</commons-io.version>
+        <!-- Apache Commons -->
+        <commons-lang3.version>3.20.0</commons-lang3.version>
+        <commons-io.version>2.22.0</commons-io.version>
 
         <!-- Logging -->
-        <slf4j.version>2.0.9</slf4j.version>
-        <logback.verion>1.4.11</logback.verion>
+        <slf4j.version>2.0.18</slf4j.version>
+        <tinylog.verion>2.7.0</tinylog.verion>
+
+        <!-- Security -->
+        <jjwt.version>0.13.0</jjwt.version>
 
         <!-- DB -->
-        <hikaricp.version>5.1.0</hikaricp.version>
-        <jdbi3.version>3.41.3</jdbi3.version>
+        <hikaricp.version>7.1.0</hikaricp.version>
+        <jdbi3.version>3.54.0</jdbi3.version>
 
-        <!-- Mix -->
-        <typesafe-config.version>1.4.3</typesafe-config.version>
-        <pebble.version>3.2.1</pebble.version>
-        <gson.version>2.10.1</gson.version>
+        <!-- Serializers -->
+        <gson.version>2.14.0</gson.version>
+        <kryo.version>5.6.2</kryo.version>
 
-        <javapoet.version>1.13.0</javapoet.version>
-        <undertow.version>2.3.10.Final</undertow.version>
-        <kryo.version>5.5.0</kryo.version>
-
-        <swagger.version>2.2.19</swagger.version>
-
-        <javax.inject.version>1</javax.inject.version>
+        <!-- HTTP Servers -->
+        <fusionauth-http.version>1.4.0</fusionauth-http.version>
 
         <!-- Tests -->
-        <org-testng.version>7.8.0</org-testng.version>
-        <h2database.version>2.2.224</h2database.version>
+        <org-testng.version>7.12.0</org-testng.version>
+        <h2database.version>2.4.240</h2database.version>
 
         <!-- Code analyze -->
-        <spotbugs.version>4.8.1</spotbugs.version>
+        <spotbugs.version>4.10.2</spotbugs.version>
+
+        <!-- Mix -->
+        <jakarta.inject-api.version>2.0.1</jakarta.inject-api.version>
+        <typesafe-config.version>1.4.9</typesafe-config.version>
+        <pebble.version>4.1.2</pebble.version>
+        <palantir-javapoet.version>0.17.0</palantir-javapoet.version>
+
     </properties>
 
     <modules>
@@ -128,22 +130,22 @@
                 <module>modules/colesico-ioc</module>
 
                 <!-- Service -->
-                <module>modules/colesico-introspection</module>
                 <module>modules/colesico-config</module>
                 <module>modules/colesico-hocon</module>
                 <module>modules/colesico-resource</module>
                 <module>modules/colesico-teleapi</module>
                 <module>modules/colesico-service</module>
-                <module>modules/colesico-security</module>
                 <module>modules/colesico-profile</module>
                 <module>modules/colesico-translation</module>
-                <module>modules/colesico-rpc</module>
                 <module>modules/colesico-validation</module>
-                <module>modules/colesico-eventbus</module>
                 <module>modules/colesico-asynctask</module>
 
                 <!-- Logging -->
                 <module>modules/colesico-slf4j</module>
+
+                <!-- Security -->
+                <module>modules/colesico-security</module>
+                <module>modules/colesico-jjwt</module>
 
                 <!-- Transactions -->
                 <module>modules/colesico-transaction</module>
@@ -157,31 +159,13 @@
                 <!-- Web -->
                 <module>modules/colesico-http</module>
                 <module>modules/colesico-telehttp</module>
-                <module>modules/colesico-router</module>
+                <module>modules/colesico-httprouter</module>
                 <module>modules/colesico-httpserver</module>
                 <module>modules/colesico-weblet</module>
                 <module>modules/colesico-webstatic</module>
-
                 <module>modules/colesico-pebble</module>
                 <module>modules/colesico-restlet</module>
-
-                <module>modules/colesico-openapi</module>
-
-                <module>modules/colesico-undertow</module>
-            </modules>
-        </profile>
-        <profile>
-            <id>bundles</id>
-            <activation>
-                <activeByDefault>true</activeByDefault>
-            </activation>
-            <modules>
-                <!-- Bundles -->
-                <module>bundles/colesico-bundle-base</module>
-                <module>bundles/colesico-bundle-srv</module>
-                <module>bundles/colesico-bundle-sql</module>
-                <module>bundles/colesico-bundle-l10n</module>
-                <module>bundles/colesico-bundle-web</module>
+                <module>modules/colesico-fusionhttp</module>
             </modules>
         </profile>
         <profile>
@@ -190,22 +174,22 @@
                 <activeByDefault>true</activeByDefault>
             </activation>
             <modules>
-                <module>examples/helloworld-example</module>
-                <module>examples/restlet-example</module>
-                <module>examples/routing-example</module>
+                <module>examples/ioc-example</module>
                 <module>examples/config-example</module>
                 <module>examples/hocon-example</module>
-                <module>examples/ioc-example</module>
-                <module>examples/web-example</module>
-                <module>examples/eventbus-example</module>
-                <module>examples/transaction-example</module>
-                <module>examples/jdbi-example</module>
-                <module>examples/jdbc-example</module>
-                <module>examples/slf4j-example</module>
-                <module>examples/translation-example</module>
-                <module>examples/rpc-example</module>
-                <module>examples/rpc-api-example</module>
                 <module>examples/asynctask-example</module>
+                <module>examples/profile-example</module>
+                <module>examples/translation-example</module>
+                <module>examples/validation-example</module>
+                <module>examples/transaction-example</module>
+                <module>examples/jdbc-example</module>
+                <module>examples/jdbi-example</module>
+                <module>examples/jdbirec-example</module>
+                <module>examples/restlet-example</module>
+                <module>examples/routing-example</module>
+                <module>examples/slf4j-example</module>
+                <module>examples/weblet-example</module>
+                <module>examples/web-example</module>
             </modules>
         </profile>
         <profile>
@@ -295,14 +279,14 @@
                         </executions>
                     </plugin>
                     <plugin>
-                        <groupId>org.sonatype.plugins</groupId>
-                        <artifactId>nexus-staging-maven-plugin</artifactId>
-                        <version>${nexus-staging-maven-plugin.version}</version>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>${central-publishing-maven-plugin.version}</version>
                         <extensions>true</extensions>
                         <configuration>
-                            <serverId>ossrh</serverId>
-                            <nexusUrl>https://oss.sonatype.org/</nexusUrl>
-                            <autoReleaseAfterClose>true</autoReleaseAfterClose>
+                            <publishingServerId>central</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>PUBLISHED</waitUntil>
                         </configuration>
                     </plugin>
                 </plugins>
@@ -332,13 +316,6 @@
                                 </configuration>
                             </execution>
                         </executions>
-                        <dependencies>
-                            <dependency>
-                                <groupId>org.ow2.asm</groupId>
-                                <artifactId>asm</artifactId>
-                                <version>${org.ow2.asm.version}</version>
-                            </dependency>
-                        </dependencies>
                     </plugin>
                 </plugins>
             </build>
@@ -364,7 +341,6 @@
                     <artifactId>maven-compiler-plugin</artifactId>
                     <version>${maven-compiler-plugin.version}</version>
                     <configuration>
-                        <optimize>true</optimize>
                         <showWarnings>true</showWarnings>
                         <showDeprecation>true</showDeprecation>
                     </configuration>

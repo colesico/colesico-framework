@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,7 +20,7 @@ package colesico.framework.ioc.message;
  * Automatically generated IoC message that can be used for example for Logger factories (or other)
  * to  get the class name for which the logger instance  is intended.
  *
- * @see Message
+ * @see IocMessage
  */
 public final class InjectionPoint {
     private final Class<?> targetClass;
@@ -29,7 +29,7 @@ public final class InjectionPoint {
         this.targetClass = targetClass;
     }
 
-    public Class<?> getTargetClass() {
+    public Class<?> targetClass() {
         return targetClass;
     }
 

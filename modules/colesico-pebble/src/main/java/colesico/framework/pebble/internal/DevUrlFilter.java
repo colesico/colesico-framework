@@ -1,0 +1,73 @@
+/*
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to  in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package colesico.framework.pebble.internal;
+
+import colesico.framework.assist.StringUtils;
+import io.pebbletemplates.pebble.error.PebbleException;
+import io.pebbletemplates.pebble.extension.Filter;
+import io.pebbletemplates.pebble.template.EvaluationContext;
+import io.pebbletemplates.pebble.template.PebbleTemplate;
+
+import java.util.List;
+import java.util.Map;
+
+import static colesico.framework.pebble.internal.DevUrlFunction.UI_DEV_SERVER_ENV;
+import static colesico.framework.pebble.internal.DevUrlFunction.UI_DEV_URL_ARG;
+
+/**
+ * Override production assets url (js, css files) to dev server
+ */
+public final class DevUrlFilter implements Filter {
+
+    public static final String FILTER_NAME = "devUrl";
+
+    public DevUrlFilter() {
+    }
+
+    @Override
+    public List<String> getArgumentNames() {
+        return null;
+    }
+
+    @Override
+    public Object apply(Object input, Map<String, Object> args, PebbleTemplate pebbleTemplate, EvaluationContext evaluationContext, int lineNumber) throws PebbleException {
+
+        if (!(input instanceof String)) {
+            throw new PebbleException(null,
+                    FILTER_NAME + " filter can be applied only to  string value. Current value=" + input,
+                    lineNumber, pebbleTemplate.getName());
+        }
+
+        String url = (String) input;
+
+        var devUrl = (String) args.get(String.valueOf(0));
+        if (StringUtils.isBlank(devUrl)) {
+            devUrl = url;
+        }
+
+        var devServer = System.getenv(UI_DEV_SERVER_ENV);
+        if (StringUtils.isBlank(devServer)) {
+            devServer = System.getProperty(UI_DEV_URL_ARG);
+        }
+
+        if (StringUtils.isBlank(devServer)) {
+            return url;
+        } else {
+            return devServer + devUrl;
+        }
+    }
+}

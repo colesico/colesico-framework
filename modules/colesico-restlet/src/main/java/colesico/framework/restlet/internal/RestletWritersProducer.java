@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,54 +16,68 @@
 
 package colesico.framework.restlet.internal;
 
+import colesico.framework.ioc.conditional.Substitute;
+import colesico.framework.ioc.conditional.Substitution;
 import colesico.framework.ioc.production.Classed;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import colesico.framework.profile.Profile;
-import colesico.framework.restlet.RestletException;
-import colesico.framework.restlet.teleapi.RestletTeleWriter;
-import colesico.framework.restlet.teleapi.writer.*;
-import colesico.framework.security.Principal;
-import colesico.framework.security.PrincipalRequiredException;
-import colesico.framework.telehttp.writer.PrincipalWriter;
-import colesico.framework.telehttp.writer.ProfileWriter;
+import colesico.framework.restlet.RestletWriter;
+import colesico.framework.restlet.writer.JsonExceptionWriter;
+import colesico.framework.restlet.writer.JsonObjectWriter;
+import colesico.framework.restlet.writer.JsonProblemResultWriter;
+import colesico.framework.restlet.writer.JsonValueResultWriter;
+import colesico.framework.telehttp.result.ProblemHttpResult;
+import colesico.framework.telehttp.result.ProblemResult;
+import colesico.framework.telehttp.result.ValueHttpResult;
+import colesico.framework.telehttp.result.ValueResult;
+import colesico.framework.telehttp.writer.ExceptionWriter;
 
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
 
 @Producer
-@Produce(RestletExceptionWriter.class)
-@Produce(PlainTextWriter.class)
-@Produce(JsonWriter.class)
-@Produce(PrincipalRequiredExceptionWriter.class)
+@Produce(JsonValueResultWriter.class)
+@Produce(JsonObjectWriter.class)
+@Produce(JsonProblemResultWriter.class)
+@Produce(JsonExceptionWriter.class)
 public class RestletWritersProducer {
 
-    // Default object writer
     @Singleton
-    public ObjectWriter getObjectWriter(JsonWriter impl) {
-        return impl;
+    @Classed(ValueHttpResult.class)
+    public RestletWriter valueHttpRestletWriter(JsonValueResultWriter imp) {
+        return imp;
     }
 
     @Singleton
-    @Classed(Principal.class)
-    public RestletTeleWriter getPrincipalWriter(PrincipalWriter impl) {
-        return RestletWriterProxy.of(impl);
+    @Classed(ValueResult.class)
+    public RestletWriter valueRestletWriter(JsonValueResultWriter imp) {
+        return imp;
+    }
+
+    // Default writer for object
+    @Singleton
+    @Classed(Object.class)
+    @Substitute(Substitution.STUB)
+    public RestletWriter objectWriter(JsonObjectWriter imp) {
+        return imp;
     }
 
     @Singleton
-    @Classed(Profile.class)
-    public RestletTeleWriter getProfileWriter(ProfileWriter impl) {
-        return RestletWriterProxy.of(impl);
+    @Classed(ProblemHttpResult.class)
+    public RestletWriter problemHttpRestletWriter(JsonProblemResultWriter imp) {
+        return imp;
     }
 
     @Singleton
-    @Classed(RestletException.class)
-    public RestletTeleWriter getRestletExceptionWriter(RestletExceptionWriter impl) {
-        return impl;
+    @Classed(ProblemResult.class)
+    public RestletWriter problemRestletWriter(JsonProblemResultWriter imp) {
+        return imp;
     }
 
+    // Default writer for exception
     @Singleton
-    @Classed(PrincipalRequiredException.class)
-    public RestletTeleWriter getPrincipalRequiredExceptionWriter(PrincipalRequiredExceptionWriter impl) {
+    @Classed(Exception.class)
+    @Substitute(Substitution.STUB)
+    public RestletWriter exceptionWriter(JsonExceptionWriter impl) {
         return impl;
     }
 

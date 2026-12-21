@@ -1,18 +1,24 @@
 package colesico.framework.translation.assist.propbundle;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Objects;
+import java.util.Properties;
 
 public class PropertyBundle {
 
+    // Parent bundle
     private final PropertyBundle parent;
-    private final String baseName;
-    private final Locale locale;
+
+    // Resource name
+    private final String name;
+
+    // Bundle properties
     private final Properties properties;
 
-    public PropertyBundle(PropertyBundle parent, String baseName, Locale locale, Properties properties) {
+    public PropertyBundle(PropertyBundle parent, String name, Properties properties) {
         this.parent = parent;
-        this.baseName = baseName;
-        this.locale = locale;
+        this.name = name;
         this.properties = properties;
     }
 
@@ -34,20 +40,35 @@ public class PropertyBundle {
         return null;
     }
 
-    public List<String> getKeys() {
-        List<String> result = new ArrayList<>();
-        Enumeration e = properties.keys();
+    public Collection<String> keys() {
+        Collection<String> result = new ArrayList<>();
+        var e = properties.keys();
         while (e.hasMoreElements()) {
             result.add(e.nextElement().toString());
         }
         return result;
     }
 
-    public String getBaseName() {
-        return baseName;
+    public String name() {
+        return name;
     }
 
-    public Locale getLocale() {
-        return locale;
+    @Override
+    public String toString() {
+        return "PropertyBundle{" +
+                "name='" + name + '\'' +
+                '}';
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (o == null || getClass() != o.getClass()) return false;
+        PropertyBundle that = (PropertyBundle) o;
+        return Objects.equals(name, that.name);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(name);
     }
 }

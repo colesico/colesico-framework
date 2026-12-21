@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,7 +17,7 @@
 package colesico.framework.slf4j;
 
 import colesico.framework.ioc.message.InjectionPoint;
-import colesico.framework.ioc.message.Message;
+import colesico.framework.ioc.message.IocMessage;
 import colesico.framework.ioc.production.Producer;
 import colesico.framework.service.ServiceOrigin;
 import colesico.framework.service.ServiceProxy;
@@ -27,15 +27,15 @@ import org.slf4j.LoggerFactory;
 @Producer
 public class Slf4jProducer {
 
-    public Logger getLogger(@Message InjectionPoint ip) {
+    public Logger getLogger(@IocMessage InjectionPoint ip) {
         if (ip==null){
             throw new RuntimeException("Undetermined target class for Logger injection");
         }
-        if (ServiceProxy.class.isAssignableFrom(ip.getTargetClass())) {
-            ServiceOrigin so = ip.getTargetClass().getAnnotation(ServiceOrigin.class);
+        if (ServiceProxy.class.isAssignableFrom(ip.targetClass())) {
+            ServiceOrigin so = ip.targetClass().getAnnotation(ServiceOrigin.class);
             return LoggerFactory.getLogger(so.value());
         }
-        return LoggerFactory.getLogger(ip.getTargetClass());
+        return LoggerFactory.getLogger(ip.targetClass());
     }
 
 }

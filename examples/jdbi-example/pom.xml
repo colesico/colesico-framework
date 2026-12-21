@@ -1,5 +1,5 @@
 <!--
-  ~ Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+  ~ Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -21,7 +21,7 @@
     <parent>
         <groupId>net.colesico.framework</groupId>
         <artifactId>colesico-framework</artifactId>
-        <version>5.3.1-SNAPSHOT</version>
+        <version>6.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
@@ -29,7 +29,7 @@
     <artifactId>jdbi-example</artifactId>
 
     <packaging>jar</packaging>
-    <name>Colesico example - Jdbi integration</name>
+    <name>Example - Colesico Jdbi</name>
 
     <properties>
     </properties>
@@ -49,9 +49,14 @@
 
         <!-- Logger -->
         <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-            <version>${logback.verion}</version>
+            <groupId>org.tinylog</groupId>
+            <artifactId>slf4j-tinylog</artifactId>
+            <version>${tinylog.verion}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.tinylog</groupId>
+            <artifactId>tinylog-impl</artifactId>
+            <version>${tinylog.verion}</version>
         </dependency>
 
         <!-- H2 db -->

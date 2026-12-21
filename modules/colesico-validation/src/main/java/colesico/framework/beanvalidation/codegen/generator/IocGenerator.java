@@ -1,0 +1,59 @@
+package colesico.framework.beanvalidation.codegen.generator;
+
+import colesico.framework.assist.codegen.FrameworkAbstractGenerator;
+import colesico.framework.beanvalidation.codegen.model.BeanElement;
+import colesico.framework.beanvalidation.codegen.model.ValidatorBuilderElement;
+import colesico.framework.ioc.codegen.generator.ProducerGenerator;
+import colesico.framework.ioc.production.Produce;
+import colesico.framework.ioc.scope.Unscoped;
+import com.palantir.javapoet.AnnotationSpec;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.TypeName;
+
+import javax.annotation.processing.ProcessingEnvironment;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class IocGenerator extends FrameworkAbstractGenerator {
+
+    public static final String PRODUCER_SIMPLE_NAME = "ValidationProducer";
+
+    public IocGenerator(ProcessingEnvironment processingEnv) {
+        super(processingEnv);
+    }
+
+    public void generate(BeanElement beanElement) {
+        List<ValidatorBuilderElement> validatorBuilders = beanElement.validatorBuilders();
+        if (validatorBuilders.isEmpty()) {
+            return;
+        }
+
+        Map<String, List<ValidatorBuilderElement>> byPackage = new HashMap<>();
+        for (ValidatorBuilderElement vb : validatorBuilders) {
+            List<ValidatorBuilderElement> vbs = byPackage.computeIfAbsent(vb.packageName(), k -> new ArrayList<>());
+            vbs.add(vb);
+        }
+
+        for (Map.Entry<String, List<ValidatorBuilderElement>> entry : byPackage.entrySet()) {
+            String packageName = entry.getKey();
+            String producerClassSimpleName = beanElement.originType().asClassElement().simpleName()+PRODUCER_SIMPLE_NAME;
+            ProducerGenerator producerGenerator = new ProducerGenerator(packageName, producerClassSimpleName, this.getClass(), processingEnv);
+            List<ValidatorBuilderElement> vbs = entry.getValue();
+            for (ValidatorBuilderElement vb : vbs) {
+                logger.debug("Generating validator builders producer: " + producerGenerator.producerClassFilePath());
+
+                TypeName builderType = ClassName.bestGuess(vb.builderClassName());
+                AnnotationSpec.Builder produceAnn = producerGenerator.addProduceAnnotation(builderType);
+
+                TypeName keyType = ClassName.get(vb.superclass().unwrap());
+                produceAnn.addMember(Produce.KEY_TYPE_METHOD, "$T.class", keyType);
+
+                produceAnn.addMember(Produce.SCOPED_METHOD, "$T.class", ClassName.get(Unscoped.class));
+
+            }
+            producerGenerator.generate();
+        }
+    }
+}

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -20,7 +20,12 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
 
+import static colesico.framework.assist.StringUtils.isBlank;
+
 /**
+ * Path tree representation
+ *
+ * @param <V> trie node payload type
  * @author Vladlen Larionov
  */
 public class PathTrie<V> {
@@ -28,15 +33,22 @@ public class PathTrie<V> {
     protected final Node<V> rootNode;
     protected final String delimiter;
 
-
     public PathTrie(String delimiter) {
         this.rootNode = new Node<>();
         this.delimiter = delimiter;
     }
 
+    public static <V> PathTrie<V> of() {
+        return new PathTrie<>("/");
+    }
+
+    public static <V> PathTrie<V> of(String delimiter) {
+        return new PathTrie<>(delimiter);
+    }
+
     /**
      * Creates the path in the trie and returns the terminal node.
-     * This node can be used to add value.
+     * This node can be used to  add value.
      *
      * @param path
      * @return
@@ -46,7 +58,9 @@ public class PathTrie<V> {
         Node<V> node = rootNode;
         while (pathTokenizer.hasMoreElements()) {
             String pathItem = pathTokenizer.nextToken();
-            node = node.provideChild(pathItem);
+            if (!isBlank(pathItem)) {
+                node = node.provideChild(pathItem);
+            }
         }
         return node;
     }
@@ -57,17 +71,17 @@ public class PathTrie<V> {
         Node<V> selectedNode = null;
         while (pathTokenize.hasMoreElements()) {
             final String pathItem = pathTokenize.nextToken();
-            final Node child = currentNode.getChild(pathItem);
+            final Node child = currentNode.child(pathItem);
             if (child == null) {
-                return selectedNode == null ? null : selectedNode.getValue();
+                return selectedNode == null ? null : selectedNode.value();
             } else {
                 currentNode = child;
-                if (filter.accept(currentNode.getValue())) {
+                if (filter.accept(currentNode.value())) {
                     selectedNode = currentNode;
                 }
             }
         }
-        return selectedNode == null ? null : selectedNode.getValue();
+        return selectedNode == null ? null : selectedNode.value();
     }
 
     public final V find(String path) {
@@ -75,21 +89,25 @@ public class PathTrie<V> {
         Node<V> currentNode = rootNode;
         while (pathTokenize.hasMoreElements()) {
             final String pathItem = pathTokenize.nextToken();
-            final Node child = currentNode.getChild(pathItem);
+            final var child = currentNode.child(pathItem);
             if (child == null) {
-                return currentNode.getValue();
+                return currentNode.value();
             } else {
                 currentNode = child;
             }
         }
-        return currentNode.getValue();
+        return currentNode.value();
+    }
+
+    public String delimiter() {
+        return delimiter;
     }
 
     public static final class Node<V> {
         private V value;
         private final Map<String, Node<V>> children = new HashMap<>();
 
-        public V getValue() {
+        public V value() {
             return value;
         }
 
@@ -97,7 +115,7 @@ public class PathTrie<V> {
             this.value = value;
         }
 
-        public Node<V> getChild(String nodeName) {
+        public Node<V> child(String nodeName) {
             return children.get(nodeName);
         }
 

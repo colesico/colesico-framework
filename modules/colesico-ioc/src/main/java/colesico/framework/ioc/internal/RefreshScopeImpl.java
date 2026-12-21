@@ -32,18 +32,18 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class RefreshScopeImpl implements RefreshScope {
 
-    private final Map<Key<?>, Object> beans;
+    private final Map<Key<?>, Object> data;
     private final Ioc ioc;
 
     public RefreshScopeImpl(Ioc ioc) {
-        beans = new ConcurrentHashMap();
+        data = new ConcurrentHashMap();
         this.ioc = ioc;
     }
 
     @Override
-    public <T,M> T refresh(Key<T> key, M message) {
-        T bean = (T) beans.remove(key);
-        if (bean != null) {
+    public <T, M> T refresh(Key<T> key, M message) {
+        T obj = (T) data.remove(key);
+        if (obj != null) {
             return ioc.instance(key, message);
         }
         return null;
@@ -51,12 +51,12 @@ public final class RefreshScopeImpl implements RefreshScope {
 
     @Override
     public <T> T refresh(Class<T> type) {
-        return refresh(new TypeKey<>(type),null);
+        return refresh(new TypeKey<>(type), null);
     }
 
     @Override
     public void refreshAll() {
-        for (Key<?> key : beans.keySet()) {
+        for (Key<?> key : data.keySet()) {
             remove(key);
         }
     }
@@ -64,30 +64,35 @@ public final class RefreshScopeImpl implements RefreshScope {
 
     @Override
     public <T> void remove(Key<T> key) {
-        beans.remove(key);
+        data.remove(key);
     }
 
     @Override
-    public Set<Key<?>> getKeys() {
-        return beans.keySet();
+    public Set<Key<?>> keys() {
+        return data.keySet();
+    }
+
+    @Override
+    public void clear() {
+        data.clear();
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T, C> T get(Key<T> key, Fabricator<T, C> fabricator, C fabricationContext) {
-        Object obj = beans.computeIfAbsent(key, k -> fabricator.fabricate(fabricationContext));
+        Object obj = data.computeIfAbsent(key, k -> fabricator.fabricate(fabricationContext));
         return (T) obj;
     }
 
     @Override
     @SuppressWarnings("unchecked")
     public <T> T get(Key<T> key) {
-        return (T) beans.get(key);
+        return (T) data.get(key);
     }
 
     @Override
     public <T> void put(Key<T> key, T value) {
-        beans.put(key, value);
+        data.put(key, value);
     }
 
 }

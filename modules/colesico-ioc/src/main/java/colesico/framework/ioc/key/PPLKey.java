@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,8 +17,6 @@
 package colesico.framework.ioc.key;
 
 import colesico.framework.ioc.listener.PostProduce;
-import org.apache.commons.lang3.builder.EqualsBuilder;
-import org.apache.commons.lang3.builder.HashCodeBuilder;
 
 import java.util.Objects;
 
@@ -39,8 +37,8 @@ public final class PPLKey<T> implements Key<T> {
     private final String withNamed;
     private final String withClassed;
 
-    public PPLKey(Class<?> clazz, String withNamed, Class<?> withClassed) {
-        this.typeName = clazz.getCanonicalName();
+    public PPLKey(Class<?> type, String withNamed, Class<?> withClassed) {
+        this.typeName = type.getCanonicalName();
         this.withNamed = withNamed;
         if (withClassed != null) {
             this.withClassed = withClassed.getCanonicalName();

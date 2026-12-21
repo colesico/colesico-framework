@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ import java.util.Set;
 public final class RoundContext {
     private final Set<? extends TypeElement> annotations;
     private final RoundEnvironment roundEnv;
-    private final Map<Class, Object> properties;
+    private final Map<Class<?>, Object> properties;
 
     public RoundContext(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
         this.annotations = annotations;
@@ -36,15 +36,15 @@ public final class RoundContext {
         this.properties = new HashMap();
     }
 
-    public Set<? extends TypeElement> getAnnotations() {
+    public Set<? extends TypeElement> annotations() {
         return annotations;
     }
 
-    public RoundEnvironment getRoundEnv() {
+    public RoundEnvironment roundEnv() {
         return roundEnv;
     }
 
-    public Object getProperty(Class propertyClass) {
+    public Object getProperty(Class<?> propertyClass) {
         return properties.get(propertyClass);
     }
 

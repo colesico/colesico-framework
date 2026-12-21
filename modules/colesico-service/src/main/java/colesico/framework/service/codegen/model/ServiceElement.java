@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,21 +17,21 @@
 package colesico.framework.service.codegen.model;
 
 import colesico.framework.assist.Elements;
+import colesico.framework.assist.StringUtils;
 import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.model.ClassElement;
 import colesico.framework.assist.codegen.model.ClassType;
 import colesico.framework.service.ServiceProxy;
-import colesico.framework.service.codegen.model.teleapi.TeleFacadeElement;
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.TypeName;
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.service.codegen.model.teleapi.TeleServiceElement;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.TypeName;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
 
 /**
- * Represents a service
+ * Represents a service proxy
  *
  * @author Vladlen Larionov
  */
@@ -43,39 +43,39 @@ public final class ServiceElement {
     private final ClassElement originClass;
 
     /**
-     * Service auxiliary interfaces
+     * Service proxy class auxiliary interfaces
      */
     private final Elements<TypeName> customInterfaces;
 
     /**
-     * Service auxiliary fields
+     * Service proxy class auxiliary fields
      */
     private final Elements<ServiceFieldElement> customFields;
 
     /**
-     * Service methods
+     * Service class methods
      */
     private final Elements<ServiceMethodElement> serviceMethods;
 
     /**
-     * Extra methods
+     * Service proxy class auxiliary methods
      */
     private final Elements<CustomMethodElement> customMethods;
 
     /**
-     * Constructor extra code
+     * Constructor auxiliary code
      */
-    private final Elements<CodeBlock> constructorExtraCode;
+    private final Elements<CodeBlock> constructorCustomCode;
 
     /**
-     * Service tele-facade if specified
+     * Tele service if specified
      */
-    private TeleFacadeElement teleFacade;
+    private TeleServiceElement teleService;
 
     /**
      * Common purpose properties
      */
-    private final Map<Class, Object> properties;
+    private final Map<Class<?>, Object> properties;
 
     /**
      * Service custom scope
@@ -89,17 +89,17 @@ public final class ServiceElement {
         this.serviceMethods = new Elements<>();
         this.customFields = new Elements<>();
         this.customMethods = new Elements<>();
-        this.constructorExtraCode = new Elements<>();
-        this.properties = new HashMap();
+        this.constructorCustomCode = new Elements<>();
+        this.properties = new HashMap<>();
     }
 
     public void addCustomField(final ServiceFieldElement field) {
-        ServiceFieldElement mfe = customFields.find(f -> f.getName().equals(field.getName()));
+        ServiceFieldElement mfe = customFields.find(f -> f.name().equals(field.name()));
         if (mfe != null) {
-            if (mfe.getTypeName().equals(field.getTypeName())) {
+            if (mfe.typeName().equals(field.typeName())) {
                 return;
             }
-            throw CodegenException.of().message("Duplicate field name:" + field.getName()).element(getOriginClass()).build();
+            throw CodegenException.of().message("Duplicate field name:" + field.name()).element(originClass()).build();
         }
         customFields.add(field);
         field.parentService = this;
@@ -119,46 +119,46 @@ public final class ServiceElement {
     }
 
     public void addCustomMethod(final CustomMethodElement customMethod) {
-        CustomMethodElement cme = customMethods.find(m -> m.getName().equals(customMethod.getName()));
+        CustomMethodElement cme = customMethods.find(m -> m.name().equals(customMethod.name()));
         if (cme != null) {
-            throw CodegenException.of().message("Duplicate method name:" + customMethod.getName()).element(getOriginClass()).build();
+            throw CodegenException.of().message("Duplicate method name:" + customMethod.name()).element(originClass()).build();
         }
         customMethods.add(customMethod);
         customMethod.parentService = this;
     }
 
-    public void setTeleFacade(TeleFacadeElement teleFacade) {
-        if (this.teleFacade != null) {
+    public void setTeleService(TeleServiceElement teleService) {
+        if (this.teleService != null) {
             throw CodegenException.of()
-                    .message("Tele-facade has already been set: " + teleFacade.getTeleType())
-                    .element(getOriginClass())
+                    .message("Tele-facade has already been set: " + teleService.teleType())
+                    .element(originClass())
                     .build();
         }
-        teleFacade.setParentService(this);
-        this.teleFacade = teleFacade;
+        teleService.setParentService(this);
+        this.teleService = teleService;
     }
 
-    public void addConstructorExtraCode(CodeBlock cb) {
-        constructorExtraCode.add(cb);
+    public void addConstructorCustomCode(CodeBlock cb) {
+        constructorCustomCode.add(cb);
     }
 
-    public Elements<TypeName> getCustomInterfaces() {
+    public Elements<TypeName> customInterfaces() {
         return customInterfaces;
     }
 
-    public Elements<ServiceFieldElement> getCustomFields() {
+    public Elements<ServiceFieldElement> customFields() {
         return customFields;
     }
 
-    public Elements<CustomMethodElement> getCustomMethods() {
+    public Elements<CustomMethodElement> customMethods() {
         return customMethods;
     }
 
-    public Elements<ServiceMethodElement> getServiceMethods() {
+    public Elements<ServiceMethodElement> serviceMethods() {
         return serviceMethods;
     }
 
-    public <T> T getProperty(Class<T> propertyClass) {
+    public <T> T property(Class<T> propertyClass) {
         return (T) properties.get(propertyClass);
     }
 
@@ -166,24 +166,24 @@ public final class ServiceElement {
         properties.put(property.getClass(), property);
     }
 
-    public Elements<CodeBlock> getConstructorExtraCode() {
-        return constructorExtraCode;
+    public Elements<CodeBlock> constructorCustomCode() {
+        return constructorCustomCode;
     }
 
-    public TeleFacadeElement getTeleFacade() {
-        return teleFacade;
+    public TeleServiceElement teleService() {
+        return teleService;
     }
 
-    public ClassType getCustomScopeType() {
+    public ClassType customScopeType() {
         return customScopeType;
     }
 
-    public ClassElement getOriginClass() {
+    public ClassElement originClass() {
         return originClass;
     }
 
-    public String getProxyClassSimpleName() {
-        String originClassName = originClass.getSimpleName();
+    public String proxyClassSimpleName() {
+        String originClassName = originClass.simpleName();
 
         if (StringUtils.endsWith(originClassName, ServiceProxy.SERVICE_CLASS_SUFFIX)) {
             return originClassName + ServiceProxy.PROXY_CLASS_SUFFIX;
@@ -192,8 +192,8 @@ public final class ServiceElement {
         }
     }
 
-    public String getProxyClassName() {
-        return originClass.getPackageName() + '.' + getProxyClassSimpleName();
+    public String proxyClassName() {
+        return originClass.packageName() + '.' + proxyClassSimpleName();
     }
 
     @Override

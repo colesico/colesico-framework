@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -47,19 +47,19 @@ public class DictionaryRegistry {
         byPackageMap.clear();
     }
 
-    public Map<String, List<DictionaryElement>> getByPackageMap() {
+    public Map<String, List<DictionaryElement>> byPackageMap() {
         return byPackageMap;
     }
 
 
     public DictionaryElement register(DictionaryElement dictionaryElement) {
 
-        String packageName = dictionaryElement.getOriginBean().getPackageName();
+        String packageName = dictionaryElement.originBean().packageName();
 
         List<DictionaryElement> packageDictBeans = byPackageMap.computeIfAbsent(packageName, k -> new ArrayList<>());
         packageDictBeans.add(dictionaryElement);
 
-        logger.debug("Dictionary bean " + dictionaryElement.getOriginBean().getOriginType().toString() + " has been registered");
+        logger.debug("Dictionary bean " + dictionaryElement.originBean().originType().toString() + " has been registered");
         return dictionaryElement;
     }
 }

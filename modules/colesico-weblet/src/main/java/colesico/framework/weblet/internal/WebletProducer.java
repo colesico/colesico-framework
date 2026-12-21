@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,44 +16,24 @@
 
 package colesico.framework.weblet.internal;
 
+import colesico.framework.ioc.production.Polyproduce;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import colesico.framework.telehttp.Origin;
-import colesico.framework.weblet.teleapi.*;
-import colesico.framework.weblet.teleapi.origin.WebletAutoOrigin;
+import colesico.framework.httprouter.TargetController;
+import colesico.framework.weblet.WebletDataPort;
+import colesico.framework.weblet.WebletController;
 
-import javax.inject.Named;
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
 
 
 @Producer
-@Produce(WebletDataPortImpl.class)
-@Produce(WebletTeleDriverImpl.class)
-@Produce(AuthenticatorImpl.class)
-@Produce(WebletAutoOrigin.class)
+@Produce(value = WebletControllerImpl.class, keyType = WebletController.class )
+@Produce(value = WebletDataPortImpl.class, keyType = WebletDataPort.class, scoped = Singleton.class)
 public class WebletProducer {
 
     @Singleton
-    public WebletDataPort getWebletDataPort(WebletDataPortImpl impl) {
+    @Polyproduce
+    public TargetController routerTargetController(WebletController impl) {
         return impl;
     }
-
-    @Singleton
-    public WebletTeleDriver getWebTeledriver(WebletTeleDriverImpl impl) {
-        return impl;
-    }
-
-    // Default Authenticator
-    @Singleton
-    public Authenticator getAuthenticator(AuthenticatorImpl impl) {
-        return impl;
-    }
-
-
-    @Singleton
-    @Named(WebletOrigin.AUTO)
-    public Origin getWebletAutoOrigin(WebletAutoOrigin impl) {
-        return impl;
-    }
-
 }

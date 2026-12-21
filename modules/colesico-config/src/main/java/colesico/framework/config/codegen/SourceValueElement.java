@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,15 +19,14 @@ package colesico.framework.config.codegen;
 import colesico.framework.assist.codegen.model.FieldElement;
 
 public class SourceValueElement {
+    
     private final FieldElement originField;
 
     public SourceValueElement(FieldElement originField) {
         this.originField = originField;
     }
 
-    public FieldElement getOriginField() {
+    public FieldElement originField() {
         return originField;
     }
-
-
 }

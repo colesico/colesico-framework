@@ -1,14 +1,17 @@
 
 module colesico.framework.telehttp {
 
-    requires org.slf4j;
-    requires org.apache.commons.lang3;
-    requires jdk.compiler;
-    requires com.squareup.javapoet;
+    requires static com.palantir.javapoet;
+    requires static java.compiler;
 
-    requires transitive colesico.framework.router;
-    requires transitive colesico.framework.translation;
+    requires transitive colesico.framework.config;
+    requires transitive colesico.framework.service;
+    requires transitive colesico.framework.http;
+    requires transitive colesico.framework.httprouter;
     requires transitive colesico.framework.security;
+    requires transitive colesico.framework.translation;
+
+    requires org.slf4j;
 
     exports colesico.framework.telehttp;
     exports colesico.framework.telehttp.assist;
@@ -16,9 +19,12 @@ module colesico.framework.telehttp {
     exports colesico.framework.telehttp.reader;
     exports colesico.framework.telehttp.writer;
     exports colesico.framework.telehttp.codegen;
+    exports colesico.framework.telehttp.result;
+    exports colesico.framework.telehttp.authentication;
     exports colesico.framework.telehttp.internal to colesico.framework.ioc;
 
     exports colesico.framework.telehttp.t9n;
     opens colesico.framework.telehttp.t9n;
+
 
 }

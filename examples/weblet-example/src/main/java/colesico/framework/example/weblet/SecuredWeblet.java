@@ -1,0 +1,26 @@
+package colesico.framework.example.weblet;
+
+import colesico.framework.security.Identity;
+import colesico.framework.security.authentication.Authentication;
+import colesico.framework.telehttp.authentication.HttpBasic;
+import colesico.framework.weblet.Weblet;
+import jakarta.inject.Provider;
+
+@Weblet
+public class SecuredWeblet {
+
+    private final Provider<Identity> identity;
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public SecuredWeblet(Provider<Identity> identity) {
+        this.identity = identity;
+    }
+
+    // Browse: http://localhost:8080/secured-weblet/identity
+    // Use admin/secret to  authenticate (see resources/META-INF/accounts.properties)
+    @Authentication(HttpBasic.class)
+    public String identity() {
+        return "Hello, " + identity.get().id();
+    }
+
+}

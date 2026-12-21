@@ -3,7 +3,7 @@ package colesico.framework.config;
 import java.lang.annotation.*;
 
 /**
- * @UseSource extension to use for file based config sources.
+ * {@link UseSource} extension to use for file based config sources.
  * It is shortcut for @UseSource and @SourceOption(name = FILE_OPTION, value = "...")...
  */
 @Retention(RetentionPolicy.RUNTIME)
@@ -16,6 +16,7 @@ public @interface UseFileSource {
     String DIRECTORY_OPTION = "directory";
     String CLASSPATH_OPTION = "classpath";
     String PREFIX_OPTION = "prefix";
+    String OPTIONAL_OPTION = "optional";
 
     /**
      * Default config directory
@@ -24,8 +25,7 @@ public @interface UseFileSource {
 
     /**
      * Config source type. PropertiesSource supported out-of the-box.
-     *
-     * @return
+
      * @see PropertiesSource
      */
     Class<? extends ConfigSource> type() default ConfigSource.class;
@@ -58,4 +58,9 @@ public @interface UseFileSource {
      * Config file classpath directory
      */
     String classpath() default "";
+
+    /**
+     * Values source file is mandatory or may absent
+     */
+    boolean optional() default false;
 }

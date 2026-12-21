@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -24,12 +24,17 @@ import org.jdbi.v3.core.Jdbi;
 import javax.sql.DataSource;
 
 /**
- * Supplies  mandatory data source  and optional configurators
+ * Jdbi configuration
  */
 @ConfigPrototype(model = ConfigModel.MESSAGE, target = Jdbi.class)
 abstract public class JdbiConfigPrototype {
 
-    abstract public DataSource getDataSource();
+    abstract public DataSource dataSource();
 
-    abstract public Polysupplier<JdbiOptionsPrototype> getOptions();
+    /**
+     * Optional configuration
+     */
+    public void configure(final Jdbi jdbi) {
+
+    }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -17,23 +17,25 @@
 package colesico.framework.telehttp.reader;
 
 import colesico.framework.teleapi.TeleException;
-import colesico.framework.telehttp.HttpTRContext;
-import colesico.framework.telehttp.OriginFactory;
-import colesico.framework.telehttp.OriginTeleReader;
+import colesico.framework.telehttp.HttpReadOptions;
+import colesico.framework.telehttp.origin.OriginFactory;
 import colesico.framework.telehttp.t9n.Messages;
-import org.apache.commons.lang3.StringUtils;
 
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
+
 import java.util.OptionalInt;
+
+import static colesico.framework.assist.StringUtils.isBlank;
 
 /**
  * @author Vladlen Larionov
  */
 @Singleton
-public final class OptionalIntReader<C extends HttpTRContext> extends OriginTeleReader<OptionalInt,C> {
+public final class OptionalIntReader extends OriginReader<OptionalInt, HttpReadOptions> {
 
     private final Messages messages;
+
     @Inject
     public OptionalIntReader(OriginFactory originFactory, Messages messages) {
         super(originFactory);
@@ -41,10 +43,10 @@ public final class OptionalIntReader<C extends HttpTRContext> extends OriginTele
     }
 
     @Override
-    public OptionalInt read(C ctx) {
+    public OptionalInt read(HttpReadOptions options) {
         try {
-            String val = readString(ctx);
-            if (StringUtils.isBlank(val)) {
+            String val = readString(options);
+            if (isBlank(val)) {
                 return null;
             }
             if (val.equals("null")) {
@@ -53,7 +55,7 @@ public final class OptionalIntReader<C extends HttpTRContext> extends OriginTele
                 return OptionalInt.of(Integer.parseInt(val));
             }
         } catch (Exception var3) {
-            throw new TeleException(messages.invalidNumberFormat(ctx.getParamName()));
+            throw new TeleException(messages.invalidNumberFormat(options.paramName()));
         }
     }
 }

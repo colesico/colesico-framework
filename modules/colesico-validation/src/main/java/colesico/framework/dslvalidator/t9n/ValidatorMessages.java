@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -43,11 +43,15 @@ public interface ValidatorMessages {
     @Ru("Неверный числовой формат")
     String invalidNumberFormat();
 
+    @Text("Positive value required")
+    @Ru("Треуется позитивное значение")
+    String positiveValueRequired();
+
     //
     // LengthVerifier
     //
 
-    @Text("Allowable number of characters from {0} to {1}")
+    @Text("Allowable number of characters from {0} to  {1}")
     @Ru("Допустимое количество символов от {0} до {1}")
     String allowableNumberOfCharactersBetween(Integer lo, Integer hi);
 

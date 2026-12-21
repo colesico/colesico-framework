@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -18,12 +18,8 @@ package colesico.framework.dslvalidator;
 
 import colesico.framework.validation.ValidationError;
 import colesico.framework.validation.ValidationIssue;
-import org.apache.commons.lang3.StringUtils;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
 /**
  * Validation context
@@ -35,7 +31,7 @@ public final class ValidationContext<V> {
     // Name of value
     private final String subject;
 
-    // Value to be validated
+    // Value to  be validated
     private V value;
 
     // Validation parameters - any values that can be used by validators.
@@ -44,7 +40,7 @@ public final class ValidationContext<V> {
     // Validation errors
     private final List<ValidationError> errors = new ArrayList<>();
 
-    // Reference to parent context
+    // Reference to  parent context
     private final ValidationContext<?> superContext;
 
     // Nested contexts ref. (subject->context)
@@ -79,17 +75,17 @@ public final class ValidationContext<V> {
      */
     public static <V> ValidationContext<V> ofNested(ValidationContext<?> superContext, String subject, V value, Object... params) {
         ValidationContext<V> childContext = new ValidationContext(superContext, subject, value, params);
-        superContext.getNestedContexts().put(childContext.getSubject(), childContext);
+        superContext.nestedContexts().put(childContext.subject(), childContext);
         return childContext;
     }
 
     /**
      * Returns root validation context
      */
-    public <U> ValidationContext<U> getRootContext() {
+    public <U> ValidationContext<U> rootContext() {
         ValidationContext curCtx = this;
-        while (curCtx.getSuperContext() != null) {
-            curCtx = curCtx.getSuperContext();
+        while (curCtx.superContext() != null) {
+            curCtx = curCtx.superContext();
         }
         return curCtx;
     }
@@ -100,7 +96,7 @@ public final class ValidationContext<V> {
     public <U> ValidationContext<U> findNestedContext(String... path) {
         ValidationContext ctx = this;
         for (String subject : path) {
-            ctx = (ValidationContext) ctx.getNestedContexts().get(subject);
+            ctx = (ValidationContext) ctx.nestedContexts().get(subject);
             if (ctx == null) {
                 return null;
             }
@@ -108,14 +104,14 @@ public final class ValidationContext<V> {
         return ctx;
     }
 
-    public String getSubject() {
+    public String subject() {
         return subject;
     }
 
     /**
      * Returns value from this context
      */
-    public V getValue() {
+    public V value() {
         return value;
     }
 
@@ -123,7 +119,7 @@ public final class ValidationContext<V> {
         this.value = value;
     }
 
-    public Object[] getParams() {
+    public Object[] params() {
         return params;
     }
 
@@ -134,19 +130,19 @@ public final class ValidationContext<V> {
         return null;
     }
 
-    public <T> T getRootParam(int index) {
-        return getRootContext().getParam(index);
+    public <T> T rootParam(int index) {
+        return rootContext().getParam(index);
     }
 
-    public Object[] getRootParams() {
-        return getRootContext().getParams();
+    public Object[] rootParams() {
+        return rootContext().params();
     }
 
     public void setParams(Object[] params) {
         this.params = params;
     }
 
-    public List<ValidationError> getErrors() {
+    public List<ValidationError> errors() {
         return errors;
     }
 
@@ -154,16 +150,33 @@ public final class ValidationContext<V> {
         return !errors.isEmpty();
     }
 
+    public boolean hasNestedErrors() {
+        return hasNestedErrors(this);
+    }
+
+    protected boolean hasNestedErrors(ValidationContext<V> context) {
+        Collection<ValidationContext> nestedContexts = context.nestedContexts().values();
+        for (ValidationContext nestedCtx : nestedContexts) {
+            if (nestedCtx.hasErrors()) {
+                return true;
+            } else if (hasNestedErrors(nestedCtx)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void addError(String code, String message) {
         ValidationError error = new ValidationError(code, message);
         errors.add(error);
     }
 
-    public Map<String, ValidationContext> getNestedContexts() {
+
+    public Map<String, ValidationContext> nestedContexts() {
         return nestedContexts;
     }
 
-    public ValidationContext<?> getSuperContext() {
+    public ValidationContext<?> superContext() {
         return superContext;
     }
 
@@ -173,7 +186,7 @@ public final class ValidationContext<V> {
     }
 
     protected ValidationIssue exportErrors() {
-        ValidationIssue issue = new ValidationIssue(getSubject());
+        ValidationIssue issue = new ValidationIssue(subject());
 
         for (ValidationContext<?> childContext : nestedContexts.values()) {
             ValidationIssue childIssue = childContext.exportErrors();
@@ -194,4 +207,11 @@ public final class ValidationContext<V> {
         return null;
     }
 
+    @Override
+    public String toString() {
+        return "ValidationContext{" +
+                "subject='" + subject + '\'' +
+                ", value=" + value +
+                '}';
+    }
 }

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,6 +28,10 @@ public class AnnotationAssist<A extends Annotation> extends Assist {
 
     protected final A originAnnotation;
 
+    public static <A extends Annotation> AnnotationAssist<A> of(ProcessingEnvironment processingEnv, A annotation) {
+        return new AnnotationAssist<>(processingEnv, annotation);
+    }
+
     public AnnotationAssist(ProcessingEnvironment processingEnv, A annotation) {
         super(processingEnv);
         this.originAnnotation = annotation;
@@ -37,7 +41,7 @@ public class AnnotationAssist<A extends Annotation> extends Assist {
         return originAnnotation;
     }
 
-    public TypeMirror getValueTypeMirror(Consumer<A> fieldAccessor) {
+    public TypeMirror valueTypeMirror(Consumer<A> fieldAccessor) {
         TypeMirror typeMirror = null;
         try {
             fieldAccessor.accept(originAnnotation);
@@ -47,7 +51,7 @@ public class AnnotationAssist<A extends Annotation> extends Assist {
         return typeMirror;
     }
 
-    public TypeMirror[] getValueTypeMirrors(Consumer<A> fieldAccessor) {
+    public TypeMirror[] valueTypeMirrors(Consumer<A> fieldAccessor) {
         try {
             fieldAccessor.accept(originAnnotation);
         } catch (javax.lang.model.type.MirroredTypesException mte) {

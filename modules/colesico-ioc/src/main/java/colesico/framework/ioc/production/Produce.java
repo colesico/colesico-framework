@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@
 package colesico.framework.ioc.production;
 
 import colesico.framework.ioc.conditional.Condition;
+import colesico.framework.ioc.conditional.Substitution;
 import colesico.framework.ioc.scope.Unscoped;
 
 import java.lang.annotation.*;
@@ -42,6 +43,8 @@ public @interface Produce {
     String POST_PRODUCE_METHOD = "postProduce";
     String POST_CONSTRUCT_METHOD = "postConstruct";
     String KEY_TYPE_METHOD = "keyType";
+    String SUBSTITUTE_METHOD = "substitute";
+    int NO_POLYPRODUCE = Integer.MIN_VALUE;
 
     /**
      * Class of instance to be produced
@@ -57,30 +60,29 @@ public @interface Produce {
     Class<? extends Condition> requires() default Condition.class;
 
     /**
-     * Analogue of the @Polyproduce annotation
+     * Analogue of the {@link Polyproduce} annotation
+     * Defines instance factory order. {@link Produce#NO_POLYPRODUCE} means no polyproducing.
      *
-     * @see Polyproduce
+     * @see Polyproduce#order()
      */
-    boolean polyproduce() default false;
+    int polyproduce() default NO_POLYPRODUCE;
 
     /**
      * Analogue of the @Named annotation
      *
-     * @see javax.inject.Named
+     * @see jakarta.inject.Named
      */
     String named() default "";
 
     /**
-     * Analogue of th @Classed annotation
-     *
-     * @see Classed
+     * Analogue of the {@link Classed} annotation
      */
     Class<?> classed() default Class.class;
 
     /**
      * Override class based scoped declaration
      *
-     * @see javax.inject.Singleton
+     * @see jakarta.inject.Singleton
      * @see colesico.framework.ioc.scope.ThreadScoped
      * @see Unscoped
      */
@@ -105,4 +107,8 @@ public @interface Produce {
      */
     Class<?>[] keyType() default {};
 
+    /**
+     * @see Substitution
+     */
+    Substitution substitute() default Substitution.REGULAR;
 }

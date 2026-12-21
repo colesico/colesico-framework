@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,8 @@
 
 package colesico.framework.transaction;
 
-import javax.inject.Named;
-import javax.inject.Qualifier;
+import jakarta.inject.Named;
+import jakarta.inject.Qualifier;
 import java.lang.annotation.*;
 
 @Qualifier
@@ -32,9 +32,9 @@ public @interface Transactional {
     TransactionPropagation propagation() default TransactionPropagation.REQUIRED;
 
     /**
-     * Named qualifier value of TransactionalShell field
+     * Named qualifier value of TransactionManager field
      * @see Named
      */
-    String shell() default "";
+    String manager() default "";
 
 }

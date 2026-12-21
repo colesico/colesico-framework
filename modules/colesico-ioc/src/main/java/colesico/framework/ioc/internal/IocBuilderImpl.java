@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,21 +16,24 @@
 
 package colesico.framework.ioc.internal;
 
-import colesico.framework.assist.ServiceLocator;
+import colesico.framework.assist.spi.ServiceLocator;
+import colesico.framework.assist.spi.ServiceLocatorFactory;
 import colesico.framework.ioc.Ioc;
 import colesico.framework.ioc.IocBuilder;
 import colesico.framework.ioc.IocException;
-import colesico.framework.ioc.conditional.Condition;
 import colesico.framework.ioc.conditional.ConditionContext;
 import colesico.framework.ioc.ioclet.AdvancedIoc;
 import colesico.framework.ioc.ioclet.Factory;
 import colesico.framework.ioc.ioclet.Ioclet;
 import colesico.framework.ioc.key.Key;
-import org.apache.commons.lang3.exception.ExceptionUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
 
 /**
  * @author Vladlen Larionov
@@ -39,6 +42,8 @@ import java.util.*;
 public class IocBuilderImpl implements IocBuilder {
 
     private static final Logger log = LoggerFactory.getLogger(IocBuilder.class);
+
+    protected ServiceLocatorFactory serviceLocatorFactory = ServiceLocatorFactory.of();
 
     /**
      * Manually added ioclets
@@ -72,7 +77,13 @@ public class IocBuilderImpl implements IocBuilder {
     }
 
     @Override
-    public ConditionContext getConditionContext() {
+    public IocBuilder useServiceLocatorFactory(ServiceLocatorFactory serviceLocatorFactory) {
+        this.serviceLocatorFactory = serviceLocatorFactory;
+        return this;
+    }
+
+    @Override
+    public ConditionContext conditionContext() {
         return conditionContext;
     }
 
@@ -88,6 +99,7 @@ public class IocBuilderImpl implements IocBuilder {
                 List<Ioclet> foundList = lookupIoclets();
                 for (Ioclet ioclet : foundList) {
                     curIoclet = ioclet;
+                    log.trace("Add factories from ioclet: {}", ioclet.getClass().getName());
                     ioclet.addFactories(catalog);
                 }
             } else {
@@ -99,10 +111,10 @@ public class IocBuilderImpl implements IocBuilder {
                 ioclet.addFactories(catalog);
             }
         } catch (Exception e) {
-            throw new IocException("Error loading ioclet: " + (curIoclet != null ? curIoclet.getId() : "?") + "; message: " + ExceptionUtils.getRootCauseMessage(e));
+            throw new IocException("Error loading ioclet: " + (curIoclet != null ? curIoclet.id() : "?") + "; message: " + getRootCauseMessage(e));
         }
 
-        Map<Key<?>, Factory<?>> factories = catalog.getFactories();
+        Map<Key<?>, Factory<?>> factories = catalog.factories();
 
         AdvancedIoc ioc = new IocContainerImpl(factories);
 
@@ -130,9 +142,9 @@ public class IocBuilderImpl implements IocBuilder {
     protected List<Ioclet> lookupIoclets() {
         List<Ioclet> result = new ArrayList<>();
         log.debug("Lookup ioclets...");
-        ServiceLocator<Ioclet> locator = ServiceLocator.of(this.getClass(), Ioclet.class);
-        for (Ioclet ioclet : locator.getProviders()) {
-            log.debug("Found ioclet '" + ioclet.getClass().getName() + "' with id: '" + ioclet.getId() + "'");
+        ServiceLocator<Ioclet> ioclets = serviceLocatorFactory.locator(this.getClass(), Ioclet.class);
+        for (Ioclet ioclet : ioclets) {
+            log.debug("Found ioclet '{}' with id: '{}'", ioclet.getClass().getName(), ioclet.id());
             result.add(ioclet);
         }
         return result;

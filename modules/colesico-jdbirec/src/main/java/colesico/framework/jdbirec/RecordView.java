@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,9 +16,52 @@
 
 package colesico.framework.jdbirec;
 
-public class RecordView {
-    public static final String DEFAULT_VIEW = "default";
-    public static final String ALL_VIEWS = "*";
-    public static final String FULL_RECORD = "full";
-    public static final String BRIEF_RECORD = "brief";
+import java.lang.annotation.*;
+
+
+/**
+ * Record view definition.
+ * Represents a different mappings of record to database model.
+ * <p>
+ * To be able to work within the same record class with different sets of fields of this record,
+ * the system of views is used. Each view includes a specific set of record columns or compositions.
+ * View name must consist of letters and numbers only.
+ * </p>
+ * <p>
+ * Record view is a root composition.
+ * </p>
+ *
+ * @see Composition
+ */
+@Documented
+@Target({})
+@Retention(RetentionPolicy.RUNTIME)
+@Inherited
+public @interface RecordView {
+
+    String VIEW_DEFAULT = "default";
+    String VIEW_FULL = "full";
+    String VIEW_BRIEF = "brief";
+
+    /**
+     * Record view name.
+     * <p>
+     */
+    String name() default VIEW_DEFAULT;
+
+    /**
+     * @see Composition#tagFilter()
+     */
+    TagFilter tagFilter() default @TagFilter;
+
+    /**
+     * @see Composition#renaming()
+     */
+    String renaming() default "";
+
+    /**
+     * @see Composition#columnOverriding()
+     */
+    ColumnOverriding[] columnOverriding() default {};
+
 }

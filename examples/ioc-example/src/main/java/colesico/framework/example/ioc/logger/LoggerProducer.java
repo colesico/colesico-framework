@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -18,7 +18,7 @@ package colesico.framework.example.ioc.logger;
 
 
 import colesico.framework.ioc.message.InjectionPoint;
-import colesico.framework.ioc.message.Message;
+import colesico.framework.ioc.message.IocMessage;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
 
@@ -26,10 +26,10 @@ import colesico.framework.ioc.production.Producer;
 @Produce(MainBeanLOG.class)
 public class LoggerProducer {
 
-    public Logger getLogger(@Message InjectionPoint ip) {
+    public Logger getLogger(@IocMessage InjectionPoint ip) {
         if (ip == null) {
             return new Logger("NonameLogger");
         }
-        return new Logger(ip.getTargetClass().getName() + "Logger");
+        return new Logger(ip.targetClass().getName() + "Logger");
     }
 }

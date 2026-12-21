@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -20,31 +20,26 @@ package colesico.framework.pebble.internal;
 import colesico.framework.ioc.production.Classed;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import colesico.framework.pebble.PebbleTemplater;
-import colesico.framework.weblet.HtmlRenderer;
-import colesico.framework.weblet.ViewResponse;
-import colesico.framework.weblet.teleapi.WebletTeleWriter;
+import colesico.framework.pebble.PebbleViewResultWriter;
+import colesico.framework.weblet.WebletWriter;
+import colesico.framework.weblet.result.ViewResult;
 
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
 
 
 /**
  * @author Vladlen Larionov
  */
 @Producer
-@Produce(PebbleTemplater.class)
+@Produce(PebbleViewResultWriter.class)
 @Produce(PebbleTemplateLoader.class)
 @Produce(FrameworkExtension.class)
 public class PebbleProducer {
 
     @Singleton
-    @Classed(ViewResponse.class)
-    public WebletTeleWriter getDefaultViewWriter(PebbleTemplater impl) {
+    @Classed(ViewResult.class)
+    public WebletWriter viewResultWriter(PebbleViewResultWriter impl) {
         return impl;
     }
 
-    @Singleton
-    public HtmlRenderer getDefaultHtmlRenderer(PebbleTemplater impl) {
-        return impl;
-    }
 }

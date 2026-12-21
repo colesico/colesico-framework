@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -26,14 +26,14 @@ public class FieldElement extends VarElement {
     protected final ClassElement parentClass;
 
     public FieldElement(ProcessingEnvironment processingEnv, ClassElement parentClass, VariableElement fieldElement) {
-        super(processingEnv, fieldElement, parentClass.getMemberType(fieldElement));
+        super(processingEnv, fieldElement, parentClass.memberType(fieldElement));
         if (!originElement.getKind().isField()) {
             throw CodegenException.of().message("Unsupported element kind:" + originElement.getKind()).element(originElement).build();
         }
         this.parentClass = parentClass;
     }
 
-    public ClassElement getParentClass() {
+    public ClassElement parentClass() {
         return parentClass;
     }
 

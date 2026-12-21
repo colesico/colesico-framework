@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,9 +19,7 @@ package colesico.framework.assist.codegen;
 import colesico.framework.assist.TypeWrapper;
 import colesico.framework.assist.codegen.model.MethodElement;
 import colesico.framework.assist.codegen.model.ParameterElement;
-import com.squareup.javapoet.*;
-import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import com.palantir.javapoet.*;
 
 import javax.annotation.processing.ProcessingEnvironment;
 import javax.lang.model.element.*;
@@ -39,6 +37,9 @@ import java.io.Writer;
 import java.text.MessageFormat;
 import java.text.SimpleDateFormat;
 import java.util.*;
+
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
+import static colesico.framework.assist.StringUtils.isBlank;
 
 /**
  * Code generation helper
@@ -58,7 +59,7 @@ public class CodegenUtils {
                 .indent("    ")
                 .build();
 
-        String fullName = javaFile.packageName + "." + typeSpec.name;
+        String fullName = javaFile.packageName() + "." + typeSpec.name();
         try {
             final JavaFileObject sourceFile = procEnv.getFiler().createSourceFile(fullName, linkedElements);
 
@@ -66,7 +67,7 @@ public class CodegenUtils {
                 javaFile.writeTo(writer);
             }
         } catch (IOException ex) {
-            String errMsg = MessageFormat.format("Error creating java file: {0}; Cause message: {1}", fullName, ExceptionUtils.getRootCauseMessage(ex));
+            String errMsg = MessageFormat.format("Error creating java file: {0}; Cause message: {1}", fullName, getRootCauseMessage(ex));
             throw CodegenException.of().message(errMsg).build();
         }
     }
@@ -78,7 +79,7 @@ public class CodegenUtils {
                 writer.write(text);
             }
         } catch (IOException ex) {
-            String errMsg = MessageFormat.format("Error creating text resource file: {0}; Cause message: {1}", filePath, ExceptionUtils.getRootCauseMessage(ex));
+            String errMsg = MessageFormat.format("Error creating text resource file: {0}; Cause message: {1}", filePath, getRootCauseMessage(ex));
             throw CodegenException.of().message(errMsg).build();
         }
     }
@@ -109,7 +110,7 @@ public class CodegenUtils {
     }
 
     public static CodeBlock generateSuperMethodCall(MethodElement method, String resultVarName, String paramPrefix) {
-        if (StringUtils.isBlank(paramPrefix)) {
+        if (isBlank(paramPrefix)) {
             paramPrefix = "";
         }
         if (resultVarName == null) {
@@ -117,11 +118,11 @@ public class CodegenUtils {
         }
 
         // Process method parameters
-        List<ParameterElement> methodParams = method.getParameters();
+        List<ParameterElement> methodParams = method.parameters();
         ArrayCodegen paramsGen = new ArrayCodegen();
 
         for (ParameterElement param : methodParams) {
-            String paramName = param.getNameWithPrefix(paramPrefix);
+            String paramName = param.nameWithPrefix(paramPrefix);
             paramsGen.add("$N", paramName);
         }
 
@@ -130,14 +131,14 @@ public class CodegenUtils {
             cb.addStatement("super(" + paramsGen.toFormat() + ")", paramsGen.toValues());
             return cb.build();
         } else {
-            TypeMirror retType = method.getReturnType();
+            TypeMirror retType = method.returnType();
             if (retType instanceof NoType) {
-                cb.add("super.$N(", method.getName());
+                cb.add("super.$N(", method.name());
                 cb.add(paramsGen.toFormat(), paramsGen.toValues());
                 cb.add(");\n");
                 return cb.build();
             } else {
-                cb.add("$N = super.$N(", resultVarName, method.getName());
+                cb.add("$N = super.$N(", resultVarName, method.name());
                 cb.add(paramsGen.toFormat(), paramsGen.toValues());
                 cb.add(");\n");
                 return cb.build();
@@ -150,7 +151,7 @@ public class CodegenUtils {
         if (method.isConstractor()) {
             mb = MethodSpec.constructorBuilder();
         } else {
-            String proxyMethodName = method.getNameWithPrefix(methodPrefix);
+            String proxyMethodName = method.nameWithPrefix(methodPrefix);
             mb = MethodSpec.methodBuilder(proxyMethodName);
             mb.addAnnotation(Override.class);
 
@@ -159,7 +160,7 @@ public class CodegenUtils {
                 mb.addTypeVariable(TypeVariableName.get(tpe));
             }
 
-            TypeMirror returnType = method.getReturnType();
+            TypeMirror returnType = method.returnType();
             mb.returns(TypeName.get(returnType));
 
         }
@@ -174,20 +175,28 @@ public class CodegenUtils {
         for (ParameterSpec ps : params) {
             mb.addParameter(ps);
         }
+
+        var thrownTypes = method.unwrap().getThrownTypes();
+        if (!thrownTypes.isEmpty()) {
+            for (var throwType : thrownTypes) {
+                mb.addException(TypeName.get(throwType));
+            }
+        }
+
         return mb;
     }
 
     public static List<ParameterSpec> generateProxyMethodParams(MethodElement method, String paramPrefix, boolean skipAnnotations) {
         List<ParameterSpec> result = new ArrayList<>();
 
-        List<ParameterElement> methodParams = method.getParameters();
+        List<ParameterElement> methodParams = method.parameters();
         for (ParameterElement param : methodParams) {
             Set<Modifier> modifiersSet = new HashSet<>(param.unwrap().getModifiers());
             modifiersSet.add(Modifier.FINAL);
 
             Modifier[] modifiers = modifiersSet.toArray(new Modifier[modifiersSet.size()]);
-            String paramName = param.getNameWithPrefix(paramPrefix);
-            TypeMirror paramType = param.getOriginType();
+            String paramName = param.nameWithPrefix(paramPrefix);
+            TypeMirror paramType = param.originType();
 
             ParameterSpec.Builder paramBilder = ParameterSpec.builder(TypeName.get(paramType), paramName, modifiers);
 
@@ -237,13 +246,10 @@ public class CodegenUtils {
 
         boolean isGenericType;
 
-        if (!(typeMirror instanceof DeclaredType)) {
+        if (!(typeMirror instanceof DeclaredType declaredType)) {
             isGenericType = false;
         } else {
-            DeclaredType declaredType = (DeclaredType) typeMirror;
             isGenericType = !declaredType.getTypeArguments().isEmpty(); // Actual types  e.g. <String,Long>
-            //TypeElement typeElement = (TypeElement) declaredType.asElement();
-            //isGenericType = !typeElement.getTypeParameters().isEmpty(); // Generic parameters e.g. "<T,V>"
         }
 
         if (isGenericType) {
@@ -264,9 +270,10 @@ public class CodegenUtils {
     }
 
     /**
-     * Test class type is assignable to mirror type
+     * Checks if typeMirror is a superclass of clazz,
+     * or if clazz extends/implements typeMirror.
      */
-    public static boolean isAssignable(Class clazz, TypeMirror typeMirror, ProcessingEnvironment env) {
+    public static boolean isAssignable(Class<?> clazz, TypeMirror typeMirror, ProcessingEnvironment env) {
         Elements elementUtils = env.getElementUtils();
         Types typeUtils = env.getTypeUtils();
         TypeMirror clazzMirror = classToTypeMirror(clazz, elementUtils);

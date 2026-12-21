@@ -5,8 +5,6 @@ module colesico.framework.jdbc {
 
     requires org.slf4j;
 
-    requires org.apache.commons.lang3;
-
     // API
     exports colesico.framework.jdbc;
     exports colesico.framework.jdbc.assist;

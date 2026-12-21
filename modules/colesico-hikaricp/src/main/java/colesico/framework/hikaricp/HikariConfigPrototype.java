@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -28,5 +28,5 @@ import javax.sql.DataSource;
  */
 @ConfigPrototype(model = ConfigModel.MESSAGE, target = DataSource.class)
 abstract public class HikariConfigPrototype {
-    abstract public HikariConfig getHikariConfig();
+    abstract public HikariConfig hikariConfig();
 }

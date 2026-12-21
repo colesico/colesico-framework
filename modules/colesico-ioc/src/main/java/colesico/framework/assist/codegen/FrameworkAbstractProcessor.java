@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -27,6 +27,7 @@ import javax.lang.model.SourceVersion;
 import javax.lang.model.util.Elements;
 import javax.lang.model.util.Types;
 import java.lang.annotation.Annotation;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -51,7 +52,7 @@ abstract public class FrameworkAbstractProcessor extends AbstractProcessor {
         return SourceVersion.latestSupported();
     }
 
-    abstract protected Class<? extends Annotation>[] getSupportedAnnotations();
+    abstract protected Class<? extends Annotation>[] supportedAnnotations();
 
     @Override
     public Set<String> getSupportedOptions() {
@@ -63,7 +64,7 @@ abstract public class FrameworkAbstractProcessor extends AbstractProcessor {
     @Override
     public Set<String> getSupportedAnnotationTypes() {
         Set<String> result = new HashSet<>();
-        Class<? extends Annotation>[] annClasses = getSupportedAnnotations();
+        Class<? extends Annotation>[] annClasses = supportedAnnotations();
         for (Class<? extends Annotation> c : annClasses) {
             result.add(c.getName());
         }
@@ -85,27 +86,32 @@ abstract public class FrameworkAbstractProcessor extends AbstractProcessor {
         }
     }
 
-    protected Elements getElementUtils() {
+    @SuppressWarnings("unchecked")
+    protected Set<Class<? extends Annotation>> toAnnotationsSet(Class<? extends Annotation>... annotations) {
+        return new HashSet<>(Arrays.asList(annotations));
+    }
+
+    protected Elements elementUtils() {
         return processingEnv.getElementUtils();
     }
 
-    protected Messager getMessager() {
+    protected Messager messager() {
         return processingEnv.getMessager();
     }
 
-    protected Filer getFiler() {
+    protected Filer filer() {
         return processingEnv.getFiler();
     }
 
-    protected Types getTypeUtils() {
+    protected Types typeUtils() {
         return processingEnv.getTypeUtils();
     }
 
-    protected Map<String, String> getOptions() {
+    protected Map<String, String> options() {
         return processingEnv.getOptions();
     }
 
-    protected CodegenMode getCodegenMode() {
+    protected CodegenMode codegenMode() {
         String codegenModeKey = processingEnv.getOptions().get(CodegenUtils.OPTION_CODEGEN);
         return CodegenMode.fromKey(codegenModeKey);
     }

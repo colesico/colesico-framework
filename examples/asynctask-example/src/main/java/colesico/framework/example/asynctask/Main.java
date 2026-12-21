@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,8 +16,6 @@
 
 package colesico.framework.example.asynctask;
 
-import colesico.framework.asynctask.TaskService;
-import colesico.framework.example.asynctask.eventbus.TaskListenerService;
 import colesico.framework.ioc.Ioc;
 import colesico.framework.ioc.IocBuilder;
 
@@ -33,23 +31,10 @@ public class Main {
 
     public static void main(String[] args) {
         Ioc ioc = IocBuilder.create().build();
-
-        // Start async tasks service
-        TaskService taskService = ioc.instance(TaskService.class);
-        taskService.start();
-
-        // Enqueue task
-        TasksSubmitterService publisherService = ioc.instance(TasksSubmitterService.class);
-        publisherService.enqueueTasks();
-
-        // Await some time for task been processed
+        AsyncSender asyncProducer = ioc.instance(AsyncSender.class);
+        asyncProducer.produceTasks();
         sleep(100);
-
-        // Print task payload
-        TaskListenerService consumerService = ioc.instance(TaskListenerService.class);
-        System.out.println(consumerService.payload);
-
-        // Stop task service
-        taskService.stop();
+        Consumer consumer = ioc.instance(Consumer.class);
+        System.out.println("Consumer: " + consumer);
     }
 }

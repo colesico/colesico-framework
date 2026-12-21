@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,54 +17,65 @@
 package colesico.framework.test.example.asynctask;
 
 
-import colesico.framework.asynctask.TaskService;
-import colesico.framework.example.asynctask.TasksSubmitterService;
-import colesico.framework.example.asynctask.eventbus.TaskListenerService;
-import colesico.framework.example.asynctask.performer.TaskPerformerService;
+import colesico.framework.asynctask.TaskExecutor;
+import colesico.framework.example.asynctask.AsyncSender;
+import colesico.framework.example.asynctask.Consumer;
+import colesico.framework.example.asynctask.SyncSender;
 import colesico.framework.ioc.Ioc;
 import colesico.framework.ioc.IocBuilder;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
+import java.util.Collection;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
+
 import static org.testng.Assert.assertEquals;
 
 public class AsyncTaskExampleTest {
     private Ioc ioc;
-    private TaskService taskService;
+
+    private Consumer consumer;
+    private SyncSender syncSender;
+    private AsyncSender asyncSender;
+
+    private TaskExecutor executor;
 
     @BeforeClass
     public void init() {
         ioc = IocBuilder.create().build();
-        taskService = ioc.instance(TaskService.class);
-        taskService.start();
+        consumer = ioc.instance(Consumer.class);
+        syncSender = ioc.instance(SyncSender.class);
+        asyncSender = ioc.instance(AsyncSender.class);
+
+        executor = ioc.instance(TaskExecutor.class);
+        executor.start();
     }
 
     @AfterClass
     public void done() {
-        taskService.stop();
+        executor.stop();
     }
 
     @Test
-    public void testEventBus() {
+    public void testTask() throws ExecutionException, InterruptedException {
 
-        // Enqueue task
-        TasksSubmitterService publisherService = ioc.instance(TasksSubmitterService.class);
-        publisherService.enqueueTasks();
+        syncSender.produceTasks();
 
+        Collection<Future<String>> results = asyncSender.produceTasks();
         // Await some time
-        try {
-            Thread.sleep(100);
-        } catch (InterruptedException e) {
-            e.printStackTrace();
+        Thread.sleep(100);
+        for (Future<String> res : results) {
+            System.out.println("Worker result: " + res.get());
         }
 
-        TaskListenerService consumerService = ioc.instance(TaskListenerService.class);
+        System.out.println("Consumer state: " + consumer);
 
-        assertEquals(consumerService.payload.value, "value");
-
-        TaskPerformerService performerService = ioc.instance(TaskPerformerService.class);
-        assertEquals(performerService.payload.value, "perf");
+        assertEquals(consumer.getTask1().message(), "Hello1");
+        assertEquals(consumer.getTask2().message(), "Hello1");
+        assertEquals(consumer.getTask3().message(), "Hello2");
+        assertEquals(consumer.getTask4().message(), "Hello2");
 
     }
 

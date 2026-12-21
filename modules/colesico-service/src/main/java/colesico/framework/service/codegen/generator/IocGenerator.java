@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,24 +17,26 @@
 package colesico.framework.service.codegen.generator;
 
 
-import colesico.framework.assist.StrUtils;
+import colesico.framework.assist.StringUtils;
 import colesico.framework.assist.codegen.CodegenUtils;
 import colesico.framework.assist.codegen.FrameworkAbstractGenerator;
 import colesico.framework.ioc.codegen.generator.ProducerGenerator;
 import colesico.framework.ioc.production.Classed;
 import colesico.framework.ioc.production.Polyproduce;
 import colesico.framework.service.codegen.model.ServiceElement;
-import colesico.framework.service.codegen.model.teleapi.TeleFacadeElement;
+import colesico.framework.service.codegen.model.teleapi.TeleServiceElement;
 import colesico.framework.service.codegen.parser.ServiceProcessorContext;
 import colesico.framework.teleapi.TeleFacade;
-import com.squareup.javapoet.*;
-import org.apache.commons.lang3.StringUtils;
+import com.palantir.javapoet.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import javax.inject.Named;
-import javax.inject.Singleton;
+import jakarta.inject.Named;
+import jakarta.inject.Singleton;
+
 import javax.lang.model.element.Modifier;
+
+import static colesico.framework.assist.StringUtils.isBlank;
 
 /**
  * Service and tele-facade producer generator
@@ -48,22 +50,22 @@ public class IocGenerator extends FrameworkAbstractGenerator {
     protected final ServiceProcessorContext context;
 
     public IocGenerator(ServiceProcessorContext context) {
-        super(context.getProcessingEnv());
+        super(context.processingEnv());
         this.context = context;
     }
 
     private void generateProduceService(ProducerGenerator producerGenerator, ServiceElement serviceElm) {
 
-        TypeName serviceProxyTypeName = ClassName.bestGuess(serviceElm.getProxyClassName());
+        TypeName serviceProxyTypeName = ClassName.bestGuess(serviceElm.proxyClassName());
 
         // Add  @Produce annotation
         producerGenerator.addProduceAnnotation(serviceProxyTypeName);
 
         // Add produce method
-        String methodName = "get" + serviceElm.getOriginClass().getSimpleName();
-        MethodSpec.Builder mb = producerGenerator.addProduceMethod(methodName, TypeName.get(serviceElm.getOriginClass().getOriginType()));
+        String methodName = StringUtils.firstCharToLowerCase(serviceElm.originClass().simpleName());
+        MethodSpec.Builder mb = producerGenerator.addProduceMethod(methodName, TypeName.get(serviceElm.originClass().originType()));
 
-        if (serviceElm.getCustomScopeType() == null) {
+        if (serviceElm.customScopeType() == null) {
             AnnotationSpec.Builder scopeAnnBuilder = AnnotationSpec.builder(ClassName.get(Singleton.class));
             mb.addAnnotation(scopeAnnBuilder.build());
         }
@@ -74,53 +76,64 @@ public class IocGenerator extends FrameworkAbstractGenerator {
 
     }
 
-    private void generateProduceTeleFacade(ProducerGenerator producerGenerator, TeleFacadeElement teleFacadeElement) {
+    private void generateProduceTeleFacade(ProducerGenerator producerGenerator, TeleServiceElement teleService) {
 
         // Generate @Produce annotation
-        producerGenerator.addProduceAnnotation(ClassName.bestGuess(teleFacadeElement.getFacadeClassName()));
+        producerGenerator.addProduceAnnotation(ClassName.bestGuess(teleService.facadeClassName()));
 
         // Generate produce method
-        String methodName = "get" + TeleFacade.class.getSimpleName() + StrUtils.firstCharToUpperCase(teleFacadeElement.getTeleType().getSimpleName());
+        String methodName = StringUtils.firstCharToLowerCase(teleService.facadeClassSimpleName());
         MethodSpec.Builder mb = producerGenerator.addProduceMethod(methodName, TypeName.get(TeleFacade.class));
-        mb.addParameter(ClassName.bestGuess(teleFacadeElement.getFacadeClassName()), IMPLEMENTATION_PARAM, Modifier.FINAL);
+        mb.addParameter(ClassName.bestGuess(teleService.facadeClassName()), IMPLEMENTATION_PARAM, Modifier.FINAL);
 
         mb.addAnnotation(Polyproduce.class);
 
         // Add IOC qualifiers
-        if (StringUtils.isNotEmpty(teleFacadeElement.getIocQualifier().getNamed())) {
+        if (!isBlank(teleService.iocQualifier().named())) {
             AnnotationSpec.Builder anb = AnnotationSpec.builder(Named.class);
-            anb.addMember("value", "$S", teleFacadeElement.getIocQualifier().getNamed());
+            anb.addMember("value", "$S", teleService.iocQualifier().named());
             mb.addAnnotation(anb.build());
-        } else if (teleFacadeElement.getIocQualifier().getClassed() != null) {
+        } else if (teleService.iocQualifier().classed() != null) {
             AnnotationSpec.Builder anb = AnnotationSpec.builder(Classed.class);
-            anb.addMember("value", "$T.class", ClassName.bestGuess(teleFacadeElement.getIocQualifier().getClassed()));
+            anb.addMember("value", "$T.class", ClassName.bestGuess(teleService.iocQualifier().classed()));
+            mb.addAnnotation(anb.build());
+        } else {
+            // Default add classed as tele-type
+            AnnotationSpec.Builder anb = AnnotationSpec.builder(Classed.class);
+            anb.addMember("value", "$T.class", ClassName.get(teleService.teleType()));
             mb.addAnnotation(anb.build());
         }
 
         mb.addStatement("return $N", IMPLEMENTATION_PARAM);
     }
 
-    public void generate(ServiceElement serviceElm) {
+    private void generateProduceTeleInterceptor(ProducerGenerator producerGenerator, TeleServiceElement teleService) {
+        producerGenerator.addProduceAnnotation(ClassName.bestGuess(teleService.interceptorClassName()));
+    }
 
-        String producerClassSimpleName = serviceElm.getOriginClass().getSimpleName();
-        String packageName = serviceElm.getOriginClass().getPackageName();
+    public void generate(ServiceElement service) {
 
-        ProducerGenerator producerGenerator = new ProducerGenerator(packageName, producerClassSimpleName, this.getClass(), context.getProcessingEnv());
+        String producerClassSimpleName = service.originClass().simpleName();
+        String packageName = service.originClass().packageName();
+
+        ProducerGenerator producerGenerator = new ProducerGenerator(packageName, producerClassSimpleName, this.getClass(), context.processingEnv());
 
         // Service producing
-        generateProduceService(producerGenerator, serviceElm);
+        generateProduceService(producerGenerator, service);
 
         // Tele-facade producing
-        TeleFacadeElement teleFacadeElm = serviceElm.getTeleFacade();
-        if (teleFacadeElm != null) {
-            logger.debug("Generate tele-facade producing: " + serviceElm.getProxyClassName());
-            generateProduceTeleFacade(producerGenerator, teleFacadeElm);
+        TeleServiceElement teleService = service.teleService();
+        if (teleService != null) {
+            logger.debug("Generate tele-facade producing: " + service.proxyClassName());
+            generateProduceTeleFacade(producerGenerator, teleService);
+            // Interceptor producing
+            generateProduceTeleInterceptor(producerGenerator, teleService);
         }
 
-        context.getModulatorKit().notifyGenerateIocProducer(producerGenerator, serviceElm);
+        context.modulatorKit().notifyGenerateIocProducer(producerGenerator, service);
 
         final TypeSpec typeSpec = producerGenerator.typeBuilder().build();
-        CodegenUtils.createJavaFile(context.getProcessingEnv(), typeSpec, packageName, serviceElm.getOriginClass().unwrap());
+        CodegenUtils.createJavaFile(context.processingEnv(), typeSpec, packageName, service.originClass().unwrap());
     }
 
 }

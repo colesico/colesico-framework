@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,7 +17,6 @@ package colesico.framework.http;
 
 import java.io.InputStream;
 import java.io.Writer;
-import java.util.Map;
 
 /**
  * Http request model
@@ -27,63 +26,63 @@ public interface HttpRequest {
     /**
      * Returns the http method. e.g. GET, POST, etc.
      */
-    HttpMethod getRequestMethod();
+    HttpMethod method();
 
     /**
      * Http protocol string: http, https etc.
      */
-    String getRequestScheme();
+    String scheme();
 
     /**
      * Requested host
      */
-    String getHost();
+    String host();
 
     /**
      * Requested port
      */
-    Integer getPort();
+    Integer port();
 
     /**
-     * The part of request's URL from the domain(port) name up to the query string
+     * The part of request's URL from the domain(port) name (excluded) up to the query string "?"
      */
-    String getRequestURI();
+    String path();
 
     /**
      * Query URL part after '?' char
      */
-    String getQueryString();
+    String queryString();
 
     /**
-     * Returns read-only http headers
+     * Returns read-only http headers (!lowercase names!)
      */
-    HttpValues<String, String> getHeaders();
+    HttpValues<String, String> headers();
 
     /**
      * Returns read-only cookies
      */
-    HttpValues<String, HttpCookie> getCookies();
+    HttpValues<String, HttpCookie> cookies();
 
     /**
      * Returns read-only query string parameters
      */
-    HttpValues<String,String> getQueryParameters();
+    HttpValues<String, String> queryParameters();
 
     /**
      * Returns read-only string parameters model from post map with Content-Type: application/x-www-form-urlencoded
      * or  multipart/form-data except files
      */
-    HttpValues<String,String> getPostParameters();
+    HttpValues<String, String> formData();
 
     /**
      * Returns read-only file model from post map with Content-Type: multipart/form-data
      */
-    HttpValues<String, HttpFile> getPostFiles();
+    HttpValues<String, HttpFile> files();
 
     /**
      * Returns body input stream
-       */
-    InputStream getInputStream();
+     */
+    InputStream inputStream();
 
     /**
      * Dump request data to characters output for further logging

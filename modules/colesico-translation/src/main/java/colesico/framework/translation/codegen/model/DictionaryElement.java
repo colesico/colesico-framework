@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -20,12 +20,10 @@ import colesico.framework.assist.codegen.model.AnnotationAssist;
 import colesico.framework.assist.codegen.model.ClassElement;
 import colesico.framework.assist.codegen.model.MethodElement;
 import colesico.framework.translation.Dictionary;
-import org.apache.commons.lang3.StringUtils;
 
-import java.util.HashMap;
-import java.util.LinkedHashSet;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
+
+import static colesico.framework.assist.StringUtils.isBlank;
 
 /**
  * Represents dictionary bean
@@ -33,8 +31,18 @@ import java.util.Set;
 public class DictionaryElement {
 
     private final ClassElement originBean;
-    private final String basePath;
+    private final String baseName;
+
+    // Locale tag -> bundle
     private final Map<String, BundleElement> bundlesByLocale = new HashMap<>();
+
+    /**
+     * @see Dictionary#extraTranslations()
+     */
+    private final Set<String> extraTranslations = new HashSet<>();
+
+    private boolean capitalizeKeys = false;
+
     private final Set<MethodElement> keyMethods = new LinkedHashSet<>();
 
     public DictionaryElement(ClassElement dictionaryInterface) {
@@ -44,56 +52,71 @@ public class DictionaryElement {
         }
         this.originBean = dictionaryInterface;
 
-        AnnotationAssist<Dictionary> beanAnn = dictionaryInterface.getAnnotation(Dictionary.class);
-        String bPath;
-        if (StringUtils.isNoneBlank(beanAnn.unwrap().baseName())) {
-            bPath = beanAnn.unwrap().baseName();
+        AnnotationAssist<Dictionary> dictAnn = dictionaryInterface.annotation(Dictionary.class);
+        String bName;
+        if (!isBlank(dictAnn.unwrap().baseName())) {
+            bName = dictAnn.unwrap().baseName();
         } else {
-            bPath = dictionaryInterface.getPackageName() + '.' + dictionaryInterface.getSimpleName();
-            bPath = bPath.replace('.', '/');
+            bName = dictionaryInterface.packageName() + '.' + dictionaryInterface.simpleName();
+            bName = bName.replace('.', '/');
         }
-        this.basePath = bPath;
+        this.baseName = bName;
 
+        this.capitalizeKeys = dictAnn.unwrap().capitalizeKeys();
+
+        this.extraTranslations.addAll(Arrays.asList(dictAnn.unwrap().extraTranslations()));
     }
 
     public void addTranslationMethod(MethodElement keyMethod) {
         keyMethods.add(keyMethod);
     }
 
-    public void addTranslation(MethodElement keyMethod, String localeKey, String translation) {
-        BundleElement translationsBundleElement = bundlesByLocale.get(localeKey);
+    public void addTranslation(MethodElement keyMethod, String languageTag, String translation) {
+        BundleElement translationsBundleElement = bundlesByLocale.get(languageTag);
         if (translationsBundleElement == null) {
-            translationsBundleElement = new BundleElement(this, localeKey);
-            bundlesByLocale.put(localeKey, translationsBundleElement);
+            translationsBundleElement = new BundleElement(this, languageTag);
+            bundlesByLocale.put(languageTag, translationsBundleElement);
         }
         translationsBundleElement.addTranslation(keyMethod, translation);
     }
 
-    public String getBasePath() {
-        return basePath;
+    public String baseName() {
+        return baseName;
     }
 
-    public ClassElement getOriginBean() {
+    public ClassElement originBean() {
         return originBean;
     }
 
-    public Set<MethodElement> getKeyMethods() {
+    public Set<MethodElement> keyMethods() {
         return keyMethods;
     }
 
-    public String getImplClassSimpleName() {
-        return getOriginBean().getSimpleName() + "Impl";
+    public String implClassSimpleName() {
+        return originBean().simpleName() + "Impl";
     }
 
-    public Map<String, BundleElement> getBundlesByLocale() {
+    public Map<String, BundleElement> bundlesByLocale() {
         return bundlesByLocale;
+    }
+
+    public Set<String> extraTranslations() {
+        return extraTranslations;
+    }
+
+    public boolean capitalizeKeys() {
+        return capitalizeKeys;
+    }
+
+    public void setCapitalizeKeys(boolean capitalizeKeys) {
+        this.capitalizeKeys = capitalizeKeys;
     }
 
     @Override
     public String toString() {
         return "DictionaryBeanElement{" +
-                "originBean=" + originBean.getOriginType().toString() +
-                ", basePath='" + basePath + '\'' +
+                "originBean=" + originBean.originType().toString() +
+                ", baseName='" + baseName + '\'' +
                 '}';
     }
 
@@ -104,11 +127,11 @@ public class DictionaryElement {
 
         DictionaryElement that = (DictionaryElement) o;
 
-        return basePath.equals(that.basePath);
+        return baseName.equals(that.baseName);
     }
 
     @Override
     public int hashCode() {
-        return basePath.hashCode();
+        return baseName.hashCode();
     }
 }

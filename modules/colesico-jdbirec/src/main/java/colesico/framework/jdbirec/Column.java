@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,9 +20,12 @@ import java.lang.annotation.*;
 import java.sql.ResultSet;
 
 /**
- * Defines record column. Analogue of JPA @Column annotation
+ * Defines record or composition column.
+ * Analogue of JPA @Column annotation.
+ * A record or composition field may be marked with multiple
+ * \@Column annotations, one of which is an actual and the rest mast be virtual
  *
- * @see RecordKitConfig
+ * @see RecordKit
  */
 @Documented
 @Target(ElementType.FIELD)
@@ -31,17 +34,23 @@ import java.sql.ResultSet;
 @Inherited
 public @interface Column {
 
-    String FIELD_REF = "@field";
-    String COLUMN_REF = "@column";
-    String INSERT_AS_REF = "@insertAs";
-    String UPDATE_AS_REF = "@updateAs";
-    String NOP_REF = "@nop";
+    String AS_FIELD = "@field";
+    String AS_COLUMN = "@column";
+    String AS_INSERT = "@insertAs";
+    String AS_UPDATE = "@updateAs";
+    String AS_NOP = "@nop";
 
     /**
-     * Column name.
-     * \@filed means auto generated name from field value
+     * Database column name.
+     * Default - auto generated column name from field name
      */
-    String name() default FIELD_REF;
+    String name() default AS_FIELD;
+
+    /**
+     * Column definition for create table sql.
+     * If \@nop is specified column will not be included to  create table definition.
+     */
+    String definition() default AS_NOP;
 
     /**
      * Value mediator to transmit field value to sql format and back
@@ -54,7 +63,7 @@ public @interface Column {
      * \@updateAs - the same as updateAs
      * \@nop -  no insertion
      */
-    String insertAs() default FIELD_REF;
+    String insertAs() default AS_FIELD;
 
     /**
      * Possible values:
@@ -62,45 +71,34 @@ public @interface Column {
      * \@insertAs - the same as insertAs
      * \@nop -  don't update
      */
-    String updateAs() default INSERT_AS_REF;
+    String updateAs() default AS_INSERT;
 
     /**
      * Column value for selecting.
-     * <p>
      * \@column - Select column value. Column identified by @Column.name value
-     * To specify another column for selection use: @column([name]), where [name] - another column name
+     * \@nop -  Do not enlist the column name in the select statement
      * <p>
-     * \@nop -  Don't select
+     * example: selectAs = 'Value:' || @column
+     * </p>
      */
-    String selectAs() default COLUMN_REF;
+    String selectAs() default AS_COLUMN;
 
     /**
-     * Column definition for create table sql.
-     * If \@nop is specified column will not be included to the create table definition.
-     */
-    String definition() default "";
-
-    /**
-     * Use this field value in {@link AbstractRecordKit#exportRecord(Object, AbstractRecordKit.FieldReceiver)} method
+     * Use this field value in {@link AbstRactrecordKit#exportRecord(Object, AbstRactrecordKit.FieldReceiver)} method.
+     * If TRUE, field will be persisted to database
      */
     boolean exportable() default true;
 
     /**
-     * Use this field value in {@link AbstractRecordKit#importRecord(Object, ResultSet)} method,
-     * so field value will not be obtained from sql query result set.
+     * Use this field value in {@link AbstRactrecordKit#importRecord(Object, ResultSet)} method.
+     * If TRUE, field will be obtained from sql query result set.
      */
     boolean importable() default true;
 
     /**
-     * Indicates that the column is not belongs to the record in it is declared and can be linked
-     * to another records with @Composition
-     */
-    boolean virtual() default false;
-
-    /**
-     * Record views
+     * Column tags
      *
-     * @see RecordKitConfig#views()
+     * @see RecordView#tagFilter()
      */
-    String[] views() default {RecordView.ALL_VIEWS};
+    String[] tags() default {};
 }

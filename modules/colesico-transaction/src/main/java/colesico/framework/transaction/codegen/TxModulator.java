@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,25 +16,25 @@
 
 package colesico.framework.transaction.codegen;
 
+import colesico.framework.assist.StringUtils;
 import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.model.AnnotationAssist;
-import colesico.framework.service.Interceptor;
-import colesico.framework.service.InvocationContext;
+import colesico.framework.service.interception.Interceptor;
+import colesico.framework.service.interception.InvocationContext;
 import colesico.framework.service.codegen.model.*;
 import colesico.framework.service.codegen.modulator.Modulator;
 import colesico.framework.transaction.TransactionPropagation;
 import colesico.framework.transaction.Transactional;
-import colesico.framework.transaction.TransactionalShell;
-import com.squareup.javapoet.ClassName;
-import com.squareup.javapoet.CodeBlock;
-import com.squareup.javapoet.FieldSpec;
-import org.apache.commons.lang3.StringUtils;
+import colesico.framework.transaction.TransactionManager;
+import com.palantir.javapoet.ClassName;
+import com.palantir.javapoet.CodeBlock;
+import com.palantir.javapoet.FieldSpec;
 
 import javax.lang.model.element.Modifier;
 
 public class TxModulator extends Modulator {
 
-    public static final String TX_SHELL_FIELD_PREFIX = "txShell";
+    public static final String TX_MANAGER_FIELD_PREFIX = "txManager";
 
     @Override
     public void onBeforeParseService(ServiceElement service) {
@@ -43,26 +43,26 @@ public class TxModulator extends Modulator {
         service.setProperty(context);
     }
 
-    protected TxModulatorContext getModulatorContext() {
-        return getService().getProperty(TxModulatorContext.class);
+    protected TxModulatorContext modulatorContext() {
+        return service().property(TxModulatorContext.class);
     }
 
-    protected String getPropogationMethodName(TransactionPropagation propogation) {
+    protected String propogationMethodName(TransactionPropagation propogation) {
         switch (propogation) {
             case REQUIRED:
-                return TransactionalShell.REQUIRED_METHOD;
+                return TransactionManager.REQUIRED_METHOD;
             case REQUIRES_NEW:
-                return TransactionalShell.REQUIRES_NEW_METHOD;
+                return TransactionManager.REQUIRES_NEW_METHOD;
             case MANDATORY:
-                return TransactionalShell.MANDATORY_METHOD;
+                return TransactionManager.MANDATORY_METHOD;
             case NOT_SUPPORTED:
-                return TransactionalShell.NOT_SUPPORTED_METHOD;
+                return TransactionManager.NOT_SUPPORTED_METHOD;
             case SUPPORTS:
-                return TransactionalShell.SUPPORTS_METHOD;
+                return TransactionManager.SUPPORTS_METHOD;
             case NEVER:
-                return TransactionalShell.NEVER_METHOD;
+                return TransactionManager.NEVER_METHOD;
             case NESTED:
-                return TransactionalShell.NESTED_METHOD;
+                return TransactionManager.NESTED_METHOD;
             default:
                 throw CodegenException.of().message("Unsupported transaction propogateion:" + propogation.name()).build();
         }
@@ -72,36 +72,36 @@ public class TxModulator extends Modulator {
     public void onServiceMethodParsed(ServiceMethodElement proxyMethod) {
         super.onServiceMethodParsed(proxyMethod);
 
-        AnnotationAssist<Transactional> txAnnotation = proxyMethod.getOriginMethod().getAnnotation(Transactional.class);
+        AnnotationAssist<Transactional> txAnnotation = proxyMethod.originMethod().annotation(Transactional.class);
         if (txAnnotation == null) {
-            txAnnotation = proxyMethod.getParentService().getOriginClass().getAnnotation(Transactional.class);
+            txAnnotation = proxyMethod.parentService().originClass().annotation(Transactional.class);
             if (txAnnotation == null) {
                 return;
             }
         }
 
-        // Add shell field
+        // Add manager field
 
-        TxModulatorContext ctx = getModulatorContext();
-        Integer exIdx = ctx.getShellIndex(txAnnotation.unwrap().shell());
-        String shellFieldName = TX_SHELL_FIELD_PREFIX + exIdx;
+        TxModulatorContext ctx = modulatorContext();
+        Integer exIdx = ctx.txManagerIndex(txAnnotation.unwrap().manager());
+        String managerFieldName = TX_MANAGER_FIELD_PREFIX + exIdx;
 
-        FieldSpec txShellFs = FieldSpec.builder(ClassName.get(TransactionalShell.class), shellFieldName).addModifiers(Modifier.PRIVATE, Modifier.FINAL).build();
-        ServiceFieldElement txShellFe = new ServiceFieldElement(txShellFs).inject();
-        if (StringUtils.isNotEmpty(txAnnotation.unwrap().shell())) {
-            txShellFe.setNamed(txAnnotation.unwrap().shell());
+        FieldSpec txManagerFs = FieldSpec.builder(ClassName.get(TransactionManager.class), managerFieldName).addModifiers(Modifier.PRIVATE, Modifier.FINAL).build();
+        ServiceFieldElement txManagerFe = new ServiceFieldElement(txManagerFs).inject();
+        if (!StringUtils.isBlank(txAnnotation.unwrap().manager())) {
+            txManagerFe.setNamed(txAnnotation.unwrap().manager());
         }
-        proxyMethod.getParentService().addCustomField(txShellFe);
+        proxyMethod.parentService().addCustomField(txManagerFe);
 
         // Add interceptor
 
-        String propogationMethodName = getPropogationMethodName(txAnnotation.unwrap().propagation());
+        String propogationMethodName = propogationMethodName(txAnnotation.unwrap().propagation());
 
         CodeBlock.Builder cb = CodeBlock.builder();
-        cb.add("$N->", Interceptor.INVOCATION_CONTEXT_PARAM);
+        cb.add("($N, $N)->", Interceptor.INVOCATION_CONTEXT_PARAM, Interceptor.OPTIONS_PARAM);
         //cb.add("$N.$N(()->$N.$N(),null)",
         cb.add("$N.$N($N::$N,null)",
-                shellFieldName,
+                managerFieldName,
                 propogationMethodName,
                 Interceptor.INVOCATION_CONTEXT_PARAM,
                 InvocationContext.PROCEED_METHOD

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -21,7 +21,7 @@ import colesico.framework.validation.ValidationIssue;
 import colesico.framework.validation.Validator;
 
 /**
- * Validator is used to validate a values with the validation program.
+ * Validator is used to  validate a values with the validation program.
  *
  * @author Vladlen Larionov
  */
@@ -31,11 +31,26 @@ public final class DSLValidator<V> implements Validator<V> {
      * Root context subject
      */
     private final String subject;
-    private final Command<V> program;
 
-    public DSLValidator(Command<V> program, String subject) {
+    /**
+     * Root validation command
+     */
+    private final Command<V> validation;
+
+    /**
+     * Constructor
+     *
+     * @param subject root validation subject
+     * @param command root validation command
+     */
+    public DSLValidator(String subject, Command<V> command) {
         this.subject = subject;
-        this.program = program;
+        this.validation = command;
+    }
+
+    public DSLValidator(Command<V> validation) {
+        this.validation = validation;
+        this.subject = null;
     }
 
     /**
@@ -44,7 +59,7 @@ public final class DSLValidator<V> implements Validator<V> {
     @Override
     public ValidationIssue validate(V value, Object... params) {
         ValidationContext<V> context = ValidationContext.ofRoot(subject, value, params);
-        program.execute(context);
+        validation.execute(context);
         return context.toIssue();
     }
 
@@ -56,18 +71,18 @@ public final class DSLValidator<V> implements Validator<V> {
     @Override
     public void accept(V value, Object... params) throws ValidationException {
         ValidationContext<V> context = ValidationContext.ofRoot(subject, value, params);
-        program.execute(context);
+        validation.execute(context);
         ValidationIssue issue = context.toIssue();
         if (issue != null) {
             throw new ValidationException(issue);
         }
     }
 
-    public Command<V> getProgram() {
-        return program;
+    public Command<V> validation() {
+        return validation;
     }
 
-    public String getSubject() {
+    public String subject() {
         return subject;
     }
 }

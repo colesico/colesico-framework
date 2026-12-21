@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,8 +19,9 @@ package colesico.framework.service;
 import java.lang.annotation.*;
 
 /**
+ * Not for manual use.
  * This annotation is automatically added by service proxy code generator to service proxy
- * class to have a ability to determine service origin class from proxy class.
+ * class to have an ability to determine service origin class from proxy class.
  *
  * @author Vladlen Larionov
  */

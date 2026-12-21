@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,23 +16,24 @@
 
 package colesico.framework.example.translation;
 
-import javax.inject.Singleton;
+import colesico.framework.example.translation.dictionary.AppDictionary;
+import colesico.framework.service.Service;
 
-@Singleton
+@Service
 public class AppService {
 
-    private final AppDictionary standaloneDictionary;
+    private final AppDictionary dictionary;
 
-    public AppService(AppDictionary standaloneDictionary) {
-        this.standaloneDictionary = standaloneDictionary;
+    public AppService(AppDictionary dictionary) {
+        this.dictionary = dictionary;
     }
 
     public String sayHello() {
-        System.out.println("Bundle: " + standaloneDictionary.getBundle());
-        return standaloneDictionary.hello();
+        System.out.println("Bundle: " + dictionary.bundle());
+        return dictionary.hello();
     }
 
     public String sayBye() {
-        return standaloneDictionary.bye("Anonymous");
+        return dictionary.bye("Anonymous");
     }
 }

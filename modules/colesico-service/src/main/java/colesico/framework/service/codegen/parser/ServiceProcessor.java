@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -20,10 +20,9 @@ import colesico.framework.assist.codegen.CodegenException;
 import colesico.framework.assist.codegen.FrameworkAbstractProcessor;
 import colesico.framework.assist.codegen.Genstamp;
 import colesico.framework.service.codegen.generator.IocGenerator;
-import colesico.framework.service.codegen.generator.ServiceGenerator;
+import colesico.framework.service.codegen.generator.ServiceProxyGenerator;
 import colesico.framework.service.codegen.model.ServiceElement;
-import colesico.framework.service.codegen.modulator.ModulatorKit;
-import org.apache.commons.lang3.exception.ExceptionUtils;
+import colesico.framework.service.codegen.modulator.ModulatorManager;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -38,16 +37,18 @@ import java.lang.annotation.Annotation;
 import java.util.HashSet;
 import java.util.Set;
 
+import static colesico.framework.assist.ExceptionUtils.getRootCauseMessage;
+
 /**
  * Processes classes with the @Service annotation and others that considered to be an aliases.
- * @see colesico.framework.service.codegen.modulator.Modulator#serviceAnnotations
  *
  * @author Vladlen Larionov
+ * @see colesico.framework.service.codegen.modulator.Modulator#serviceAnnotations
  */
 public class ServiceProcessor extends FrameworkAbstractProcessor {
 
     protected final Logger logger;
-    protected final ModulatorKit modulatorKit;
+    protected final ModulatorManager modulatorManager;
     protected ServiceProcessorContext context;
 
     public ServiceProcessor() {
@@ -56,8 +57,8 @@ public class ServiceProcessor extends FrameworkAbstractProcessor {
         logger = LoggerFactory.getLogger(ServiceProcessorContext.class);
         logger.debug("Creating modulator kit...");
 
-        modulatorKit = new ModulatorKit();
-        modulatorKit.lookup();
+        modulatorManager = new ModulatorManager();
+        modulatorManager.lookup();
     }
 
     @Override
@@ -66,9 +67,9 @@ public class ServiceProcessor extends FrameworkAbstractProcessor {
     }
 
     @Override
-    protected Class<? extends Annotation>[] getSupportedAnnotations() {
+    protected Class<? extends Annotation>[] supportedAnnotations() {
         Set<Class<? extends Annotation>> result = new HashSet<>();
-        for (Class<? extends Annotation> ac : modulatorKit.getServiceAnnotations()) {
+        for (Class<? extends Annotation> ac : modulatorManager.serviceAnnotations()) {
             logger.debug("Use service annotation: " + ac.getName());
             result.add(ac);
         }
@@ -79,10 +80,10 @@ public class ServiceProcessor extends FrameworkAbstractProcessor {
     public synchronized void init(ProcessingEnvironment processingEnv) {
         try {
             super.init(processingEnv);
-            context = new ServiceProcessorContext(modulatorKit, processingEnv);
-            modulatorKit.notifyInit(context);
+            context = new ServiceProcessorContext(modulatorManager, processingEnv);
+            modulatorManager.notifyInit(context);
         } catch (Exception e) {
-            String msg = ExceptionUtils.getRootCauseMessage(e);
+            String msg = getRootCauseMessage(e);
             processingEnv.getMessager().printMessage(Kind.ERROR, msg);
             if (logger.isDebugEnabled()) {
                 e.printStackTrace();
@@ -94,13 +95,13 @@ public class ServiceProcessor extends FrameworkAbstractProcessor {
     public boolean process(Set<? extends TypeElement> annotations, RoundEnvironment roundEnv) {
         try {
             RoundContext roundContext = new RoundContext(annotations, roundEnv);
-            modulatorKit.notifyRoundStart(roundContext);
+            modulatorManager.notifyRoundStart(roundContext);
             processClasses(annotations, roundEnv);
-            modulatorKit.notifyRoundStop();
+            modulatorManager.notifyRoundStop();
             return true;
         } catch (Exception e) {
-            String msg = ExceptionUtils.getRootCauseMessage(e);
-            context.getMessager().printMessage(Kind.ERROR, msg);
+            String msg = getRootCauseMessage(e);
+            context.messager().printMessage(Kind.ERROR, msg);
             if (logger.isDebugEnabled()) {
                 e.printStackTrace();
             }
@@ -114,7 +115,7 @@ public class ServiceProcessor extends FrameworkAbstractProcessor {
 
         Set<String> serviceTypsNames = new HashSet<>();
 
-        for (Class<? extends Annotation> serviceAnnotation : modulatorKit.getServiceAnnotations()) {
+        for (Class<? extends Annotation> serviceAnnotation : modulatorManager.serviceAnnotations()) {
             for (Element elm : roundEnv.getElementsAnnotatedWith(serviceAnnotation)) {
                 if (elm.getKind() != ElementKind.CLASS) {
                     continue;
@@ -142,8 +143,8 @@ public class ServiceProcessor extends FrameworkAbstractProcessor {
                     serviceTypsNames.add(serviceType.asType().toString());
 
                     logger.debug("Generate service proxy: " + serviceType.toString());
-                    ServiceGenerator serviceGenerator = new ServiceGenerator(context);
-                    serviceGenerator.generate(serviceElement);
+                    ServiceProxyGenerator serviceProxyGenerator = new ServiceProxyGenerator(context);
+                    serviceProxyGenerator.generate(serviceElement);
 
                     logger.debug("Generate IoC producer for: " + serviceType.toString());
                     IocGenerator iocGenerator = new IocGenerator(context);

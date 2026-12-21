@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -17,15 +17,14 @@
 package colesico.framework.weblet.internal;
 
 import colesico.framework.ioc.production.Classed;
-import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
 import colesico.framework.profile.Profile;
-import colesico.framework.security.Principal;
+import colesico.framework.telehttp.reader.ProfileReader;
 import colesico.framework.telehttp.reader.*;
-import colesico.framework.weblet.teleapi.WebletTeleReader;
-import colesico.framework.weblet.teleapi.reader.WebletReaderProxy;
+import colesico.framework.weblet.WebletReader;
+import colesico.framework.weblet.reader.WebletReaderProxy;
 
-import javax.inject.Singleton;
+import jakarta.inject.Singleton;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -36,167 +35,157 @@ import java.util.OptionalLong;
 @Producer
 public class WebletReadersProducer {
 
-    //
-    // Basic readers
-    //
-
-    @Singleton
-    @Classed(Boolean.class)
-    public WebletTeleReader getBooleanReader(BooleanReader impl) {
-        return WebletReaderProxy.of(impl);
-    }
-
-    @Singleton
-    @Classed(boolean.class)
-    public WebletTeleReader getBoolReader(BooleanReader impl) {
-        return WebletReaderProxy.of(impl);
-    }
+    //===== Basic readers ====
 
     @Singleton
     @Classed(String.class)
-    public WebletTeleReader getStringReader(StringReader impl) {
+    public WebletReader stringReader(StringReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Character.class)
-    public WebletTeleReader getCharacterReader(CharacterReader impl) {
+    public WebletReader characterReader(CharacterReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(char.class)
-    public WebletTeleReader getCharReader(CharacterReader impl) {
+    public WebletReader charReader(CharacterReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
+    @Classed(Boolean.class)
+    public WebletReader booleanReader(BooleanReader impl) {
+        return WebletReaderProxy.of(impl);
+    }
+
+    @Singleton
+    @Classed(boolean.class)
+    public WebletReader boolReader(BooleanReader impl) {
+        return WebletReaderProxy.of(impl);
+    }
+
+        @Singleton
     @Classed(Byte.class)
-    public WebletTeleReader getByteReader(ByteReader impl) {
+    public WebletReader byteReader(ByteReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(byte.class)
-    public WebletTeleReader getBtReader(ByteReader impl) {
+    public WebletReader btReader(ByteReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Short.class)
-    public WebletTeleReader getShortReader(ShortReader impl) {
+    public WebletReader shortReader(ShortReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(short.class)
-    public WebletTeleReader getShtReader(ShortReader impl) {
+    public WebletReader shtReader(ShortReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Integer.class)
-    public WebletTeleReader getIntegerReader(IntegerReader impl) {
+    public WebletReader integerReader(IntegerReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(int.class)
-    public WebletTeleReader getIntReader(IntegerReader impl) {
+    public WebletReader intReader(IntegerReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(OptionalInt.class)
-    public WebletTeleReader getOptionalIntReader(OptionalIntReader impl) {
+    public WebletReader optionalIntReader(OptionalIntReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Long.class)
-    public WebletTeleReader getLongReader(LongReader impl) {
+    public WebletReader longReader(LongReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(long.class)
-    public WebletTeleReader getLngReader(LongReader impl) {
+    public WebletReader lngReader(LongReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(OptionalLong.class)
-    public WebletTeleReader getOptionalLongReader(OptionalLongReader impl) {
+    public WebletReader optionalLongReader(OptionalLongReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Float.class)
-    public WebletTeleReader getFloatReader(FloatReader impl) {
+    public WebletReader floatReader(FloatReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(float.class)
-    public WebletTeleReader getFltReader(FloatReader impl) {
+    public WebletReader fltReader(FloatReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Double.class)
-    public WebletTeleReader getDoubleReader(DoubleReader impl) {
+    public WebletReader doubleReader(DoubleReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(double.class)
-    public WebletTeleReader getDblReader(DoubleReader impl) {
+    public WebletReader dblReader(DoubleReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Date.class)
-    public WebletTeleReader getDateReader(DateReader impl) {
+    public WebletReader dateReader(DateReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(LocalDate.class)
-    public WebletTeleReader getLocalDateReader(LocalDateReader impl) {
+    public WebletReader localDateReader(LocalDateReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(LocalTime.class)
-    public WebletTeleReader getLocalTimeReader(LocalTimeReader impl) {
+    public WebletReader localTimeReader(LocalTimeReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(LocalDateTime.class)
-    public WebletTeleReader getLocalDateTimeReader(LocalDateTimeReader impl) {
+    public WebletReader localDateTimeReader(LocalDateTimeReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
-    //
-    // Extra readers
-    //
+    //==== Extra readers ====
 
     @Singleton
     @Classed(Profile.class)
-    public WebletTeleReader getProfileReader(ProfileReader impl) {
-        return WebletReaderProxy.of(impl);
-    }
-
-    @Singleton
-    @Classed(Principal.class)
-    public WebletTeleReader getPrincipalReader(PrincipalReader impl) {
+    public WebletReader profileReader(ProfileReader impl) {
         return WebletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(HttpFileReader.class)
-    public WebletTeleReader getHttpFileReader(HttpFileReader impl) {
+    public WebletReader httpFileReader(HttpFileReader impl) {
         return WebletReaderProxy.of(impl);
     }
 

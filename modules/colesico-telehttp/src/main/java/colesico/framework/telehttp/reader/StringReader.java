@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,18 +16,17 @@
 
 package colesico.framework.telehttp.reader;
 
-import colesico.framework.telehttp.HttpTRContext;
-import colesico.framework.telehttp.OriginFactory;
-import colesico.framework.telehttp.OriginTeleReader;
+import colesico.framework.telehttp.HttpReadOptions;
+import colesico.framework.telehttp.origin.OriginFactory;
 
-import javax.inject.Inject;
-import javax.inject.Singleton;
+import jakarta.inject.Inject;
+import jakarta.inject.Singleton;
 
 /**
  * @author Vladlen Larionov
  */
 @Singleton
-public final class StringReader<C extends HttpTRContext> extends OriginTeleReader<String, C> {
+public final class StringReader extends OriginReader<String, HttpReadOptions> {
 
     @Inject
     public StringReader(OriginFactory originFactory) {
@@ -35,7 +34,7 @@ public final class StringReader<C extends HttpTRContext> extends OriginTeleReade
     }
 
     @Override
-    public String read(C ctx) {
-        return readString(ctx);
+    public String read(HttpReadOptions options) {
+        return readString(options);
     }
 }

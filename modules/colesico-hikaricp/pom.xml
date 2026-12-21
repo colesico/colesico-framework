@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  ~ Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+  ~ Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -23,16 +23,16 @@
     <parent>
         <groupId>net.colesico.framework</groupId>
         <artifactId>colesico-framework</artifactId>
-        <version>5.3.1-SNAPSHOT</version>
+        <version>6.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
     <artifactId>colesico-hikaricp</artifactId>
     <packaging>jar</packaging>
 
-    <name>Colesico HikariCP integration</name>
+    <name>Colesico HikariCP</name>
     <description>
-        Colesico framework HikariCP integration
+        Colesico framework Hikari Connections Pool integration
     </description>
     <url>https://github.com/colesico/colesico-framework</url>
 
@@ -71,7 +71,7 @@
                     <annotationProcessorPaths>
                         <path>
                             <groupId>net.colesico.framework</groupId>
-                            <artifactId>colesico-ioc</artifactId>
+                            <artifactId>colesico-config</artifactId>
                             <version>${project.version}</version>
                         </path>
 

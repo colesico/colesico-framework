@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -30,7 +30,22 @@ import java.lang.annotation.*;
 public @interface Dictionary {
 
     /**
-     * Resource path to dictionary *.properties file without extension.
+     * Resource base name of dictionary *.properties file without extension.
      */
     String baseName() default "";
+
+    /**
+     *  Language tags of additional translations that not specified
+     *  via {@link Translation} annotation in dictionary
+     *  but defied in  [dictionary_*_*].properties files
+     *  <p>
+     *
+     *  Example: {"ca","nl-BE","en-UK",""}
+     */
+    String[] extraTranslations() default {};
+
+    /**
+     * Capitalize automatic translation key names
+     */
+    boolean capitalizeKeys() default false;
 }

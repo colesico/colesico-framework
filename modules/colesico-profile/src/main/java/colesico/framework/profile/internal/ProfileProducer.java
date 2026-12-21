@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,46 +17,30 @@ package colesico.framework.profile.internal;
 
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import colesico.framework.profile.DefaultProfileKit;
-import colesico.framework.profile.Profile;
-import colesico.framework.profile.ProfileKit;
-import colesico.framework.profile.teleapi.CommonProfileCreator;
-import colesico.framework.profile.teleapi.ProfileSerializer;
+import colesico.framework.ioc.scope.Unscoped;
+import colesico.framework.profile.*;
 
-import javax.inject.Provider;
-import javax.inject.Singleton;
 import java.util.Locale;
 
+import static colesico.framework.ioc.conditional.Substitution.STUB;
 
 @Producer
-@Produce(DefaultProfileKit.class)
-@Produce(ProfileSerializerImpl.class)
-@Produce(CommonProfileCreatorImpl.class)
+@Produce(value = ProfileContextImpl.class, keyType = ProfileContext.class)
+@Produce(value = ProfileManagerImpl.class, keyType = ProfileManager.class)
+@Produce(value = ProfileSourceImpl.class, keyType = ProfileSource.class, substitute = STUB)
 public class ProfileProducer {
 
-    @Singleton
-    public ProfileKit getProfileKit(DefaultProfileKit impl) {
-        return impl;
+    @Unscoped
+    public Profile profile(ProfileManager manager) {
+        return manager.resolve();
     }
 
-
-    public Profile getProfile(ProfileKit kit) {
-        return kit.getProfile();
-    }
-
-    public Locale getLocale(Provider<Profile> profileProv) {
-        Profile profile = profileProv.get();
-        return profile != null ? profile.getLocale() : Locale.getDefault();
-    }
-
-    @Singleton
-    public ProfileSerializer getProfileSerializer(ProfileSerializerImpl impl) {
-        return impl;
-    }
-
-    @Singleton
-    public CommonProfileCreator getCommonProfileCreator(CommonProfileCreatorImpl impl) {
-        return impl;
+    /**
+     * Get current locale
+     */
+    @Unscoped
+    public Locale locale(Profile profile) {
+        return profile.locale();
     }
 
 }

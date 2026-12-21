@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -22,7 +22,6 @@ import colesico.framework.assist.codegen.model.MethodElement;
 import colesico.framework.ioc.production.Produce;
 
 import javax.lang.model.element.Element;
-import javax.lang.model.type.TypeMirror;
 import java.util.List;
 
 /**
@@ -37,7 +36,8 @@ public class DefaultFactoryElement extends FactoryElement {
                                  String factoryMethodBaseName,
                                  ScopeElement scope,
                                  ConditionElement condition,
-                                 Boolean polyproduce,
+                                 SubstitutionElement substitution,
+                                 Integer polyproduce,
                                  String named,
                                  ClassifierType classed,
                                  boolean notifyPostProduce,
@@ -50,7 +50,7 @@ public class DefaultFactoryElement extends FactoryElement {
                 factoryMethodBaseName,
                 scope,
                 condition,
-                null,
+                substitution,
                 polyproduce,
                 null,
                 named,
@@ -63,16 +63,16 @@ public class DefaultFactoryElement extends FactoryElement {
     }
 
     @Override
-    public Element getOriginElement() {
+    public Element originElement() {
         // TODO
         return null;
     }
 
-    public MethodElement getConstructor() {
+    public MethodElement constructor() {
         return constructor;
     }
 
-    public AnnotationAssist<Produce> getProduce() {
+    public AnnotationAssist<Produce> produce() {
         return produce;
     }
 }

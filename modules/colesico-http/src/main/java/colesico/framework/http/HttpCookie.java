@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -15,6 +15,7 @@
  */
 package colesico.framework.http;
 
+import java.time.Instant;
 import java.util.Date;
 
 /**
@@ -26,23 +27,23 @@ public interface HttpCookie {
 
     String DEFAULT_PATH = "/";
 
-    String getName();
+    String name();
 
-    String getValue();
+    String value();
 
-    String getDomain();
+    String domain();
 
-    String getPath();
+    String path();
 
-    Integer getMaxAge();
+    Long maxAge();
 
-    Date getExpires();
+    Instant expires();
 
-    Boolean getSecure();
+    Boolean secure();
 
-    SameSite getSameSite();
+    SameSite sameSite();
 
-    Boolean getHttpOnly();
+    Boolean httpOnly();
 
     HttpCookie setValue(String value);
 
@@ -50,9 +51,9 @@ public interface HttpCookie {
 
     HttpCookie setPath(String path);
 
-    HttpCookie setMaxAge(Integer age);
+    HttpCookie setMaxAge(Long age);
 
-    HttpCookie setExpires(Date expires);
+    HttpCookie setExpires(Instant expires);
 
     HttpCookie setSecure(Boolean secure);
 
@@ -61,6 +62,6 @@ public interface HttpCookie {
     HttpCookie setSameSite(SameSite sameSite);
 
     enum SameSite {
-        STRICT, LAX
+        STRICT, LAX, NONE
     }
 }

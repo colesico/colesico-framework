@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -17,32 +17,14 @@ package colesico.framework.resource.internal;
 
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
-import colesico.framework.resource.ResourceKit;
-import colesico.framework.resource.rewriters.ParamRewriter;
-import colesico.framework.resource.rewriters.localization.L10nRewriter;
-import colesico.framework.resource.rewriters.localization.L10nRewriterConfigPrototype;
-import colesico.framework.resource.rewriters.PrefixRewriter;
-
-import javax.inject.Singleton;
+import colesico.framework.resource.ResourceResolver;
+import colesico.framework.resource.internal.l10n.Localizer;
 
 
 @Producer
-@Produce(ResourceKitImpl.class)
-@Produce(PrefixRewriter.class)
-@Produce(ParamRewriter.class)
-@Produce(L10nRewriter.class)
+@Produce(value = Localizer.class)
+@Produce(value = PrefixSubstitutor.class)
+@Produce(value = ResourceResolverImpl.class, keyType = ResourceResolver.class)
 public class ResourceProducer {
 
-    @Singleton
-    public ResourceKit getResourcesKit(ResourceKitImpl impl) {
-        return impl;
-    }
-
-    /**
-     * Default config
-     */
-    @Singleton
-    public L10nRewriterConfigPrototype getDefaultRewriterConfigPrototype() {
-        return new L10nRewriterConfigImpl();
-    }
 }

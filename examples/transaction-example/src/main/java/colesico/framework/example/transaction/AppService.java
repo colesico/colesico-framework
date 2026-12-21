@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -17,11 +17,11 @@
 package colesico.framework.example.transaction;
 
 import colesico.framework.service.Service;
+import colesico.framework.transaction.TransactionManager;
 import colesico.framework.transaction.TransactionPropagation;
 import colesico.framework.transaction.Transactional;
-import colesico.framework.transaction.TransactionalShell;
 
-import javax.inject.Named;
+import jakarta.inject.Named;
 
 /**
  * An application service.
@@ -37,9 +37,9 @@ public class AppService {
     /**
      * Shell to be used in programmatic tx control manner
      */
-    private final TransactionalShell<Object> progShell;
+    private final TransactionManager<Object> progShell;
 
-    public AppService(@Named("prog") TransactionalShell progShell) {
+    public AppService(@Named("prog") TransactionManager progShell) {
         this.progShell = progShell;
     }
 
@@ -62,7 +62,7 @@ public class AppService {
      * @param value
      * @return
      */
-    @Transactional(shell = "custom",propagation = TransactionPropagation.MANDATORY)
+    @Transactional(manager = "custom",propagation = TransactionPropagation.MANDATORY)
     public Boolean update(String value) {
         out.append("update=" + value);
         return Boolean.TRUE;
@@ -81,7 +81,7 @@ public class AppService {
     /**
      * Declarative  transaction control  with "prog" transactional shell.
      */
-    @Transactional(shell = "prog")
+    @Transactional(manager = "prog")
     public Boolean update2(String value) {
         out.append("update2=" + value);
         return Boolean.TRUE;
@@ -90,7 +90,7 @@ public class AppService {
     /**
      * Mixed programmatic  and declarative transaction control style
      */
-    @Transactional(shell = "prog")
+    @Transactional(manager = "prog")
     public Boolean create(String value) {
         return progShell.never(() -> {
             out.append("create=" + value);

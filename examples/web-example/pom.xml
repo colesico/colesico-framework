@@ -1,5 +1,5 @@
 <!--
-  ~ Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+  ~ Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
   ~
   ~ Licensed under the Apache License, Version 2.0 (the "License");
   ~ you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
   ~
   ~     http://www.apache.org/licenses/LICENSE-2.0
   ~
-  ~ Unless required by applicable law or agreed to in writing, software
+  ~ Unless required by applicable law or agreed to  in writing, software
   ~ distributed under the License is distributed on an "AS IS" BASIS,
   ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
   ~ See the License for the specific language governing permissions and
@@ -21,7 +21,7 @@
     <parent>
         <groupId>net.colesico.framework</groupId>
         <artifactId>colesico-framework</artifactId>
-        <version>5.3.1-SNAPSHOT</version>
+        <version>6.0.0</version>
         <relativePath>../../pom.xml</relativePath>
     </parent>
 
@@ -29,39 +29,45 @@
     <artifactId>web-example</artifactId>
 
     <packaging>jar</packaging>
-    <name>Colesico example - Web</name>
+    <name>Example - Colesico Web Application</name>
 
     <properties>
     </properties>
 
     <dependencies>
         <!-- Colesico -->
+
         <dependency>
             <groupId>net.colesico.framework</groupId>
-            <artifactId>colesico-undertow</artifactId>
+            <artifactId>colesico-fusionhttp</artifactId>
             <version>${project.version}</version>
         </dependency>
+
         <dependency>
             <groupId>net.colesico.framework</groupId>
             <artifactId>colesico-weblet</artifactId>
             <version>${project.version}</version>
         </dependency>
+
         <dependency>
             <groupId>net.colesico.framework</groupId>
             <artifactId>colesico-restlet</artifactId>
             <version>${project.version}</version>
         </dependency>
+
         <dependency>
             <groupId>net.colesico.framework</groupId>
             <artifactId>colesico-pebble</artifactId>
             <version>${project.version}</version>
         </dependency>
+
         <dependency>
             <groupId>net.colesico.framework</groupId>
             <artifactId>colesico-webstatic</artifactId>
             <version>${project.version}</version>
             <scope>compile</scope>
         </dependency>
+
         <dependency>
             <groupId>net.colesico.framework</groupId>
             <artifactId>colesico-translation</artifactId>
@@ -71,9 +77,22 @@
 
         <!-- Logger -->
         <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-            <version>${logback.verion}</version>
+            <groupId>org.tinylog</groupId>
+            <artifactId>slf4j-tinylog</artifactId>
+            <version>${tinylog.verion}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.tinylog</groupId>
+            <artifactId>tinylog-impl</artifactId>
+            <version>${tinylog.verion}</version>
+        </dependency>
+
+        <!-- Tests -->
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <version>${org-testng.version}</version>
+            <scope>test</scope>
         </dependency>
 
     </dependencies>
@@ -94,6 +113,11 @@
                         <path>
                             <groupId>net.colesico.framework</groupId>
                             <artifactId>colesico-weblet</artifactId>
+                            <version>${project.version}</version>
+                        </path>
+                        <path>
+                            <groupId>net.colesico.framework</groupId>
+                            <artifactId>colesico-restlet</artifactId>
                             <version>${project.version}</version>
                         </path>
                         <path>
@@ -125,6 +149,19 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <archive>
+                        <manifest>
+                            <addClasspath>true</addClasspath>
+                            <classpathPrefix>lib/</classpathPrefix>
+                            <mainClass>colesico.framework.example.web.Main</mainClass>
+                        </manifest>
+                    </archive>
+                </configuration>
             </plugin>
         </plugins>
     </build>

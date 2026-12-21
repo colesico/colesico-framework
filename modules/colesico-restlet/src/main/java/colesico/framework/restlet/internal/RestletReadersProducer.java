@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -20,12 +20,13 @@ import colesico.framework.ioc.production.Classed;
 import colesico.framework.ioc.production.Produce;
 import colesico.framework.ioc.production.Producer;
 import colesico.framework.profile.Profile;
-import colesico.framework.restlet.teleapi.RestletTeleReader;
-import colesico.framework.restlet.teleapi.reader.*;
-import colesico.framework.security.Principal;
-import colesico.framework.telehttp.reader.*;
+import colesico.framework.restlet.RestletReader;
+import colesico.framework.restlet.reader.*;
+import colesico.framework.telehttp.reader.ProfileReader;
 
-import javax.inject.Singleton;
+import colesico.framework.telehttp.reader.*;
+import jakarta.inject.Singleton;
+
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -34,156 +35,151 @@ import java.util.OptionalInt;
 import java.util.OptionalLong;
 
 @Producer
-@Produce(JsonReader.class)
+@Produce(JsonObjectReader.class)
 public class RestletReadersProducer {
 
     // Default general purpose reader impl
     @Singleton
-    public ValueReader getValueReader(JsonReader impl) {
+    @Classed(Object.class)
+    public RestletReader valueReader(JsonObjectReader impl) {
         return impl;
     }
 
     @Singleton
     @Classed(Boolean.class)
-    public RestletTeleReader getBooleanReader(BooleanReader impl) {
+    public RestletReader booleanReader(BooleanReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(boolean.class)
-    public RestletTeleReader getBoolReader(BooleanReader impl) {
+    public RestletReader boolReader(BooleanReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(String.class)
-    public RestletTeleReader getStringReader(StringReader impl) {
+    public RestletReader stringReader(StringReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Byte.class)
-    public RestletTeleReader getByteReader(ByteReader impl) {
+    public RestletReader byteReader(ByteReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(byte.class)
-    public RestletTeleReader getBtReader(ByteReader impl) {
+    public RestletReader btReader(ByteReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Short.class)
-    public RestletTeleReader getShortReader(ShortReader impl) {
+    public RestletReader shortReader(ShortReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(short.class)
-    public RestletTeleReader getShtReader(ShortReader impl) {
+    public RestletReader shtReader(ShortReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Integer.class)
-    public RestletTeleReader getIntegerReader(IntegerReader impl) {
+    public RestletReader integerReader(IntegerReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(int.class)
-    public RestletTeleReader getIntReader(IntegerReader impl) {
+    public RestletReader intReader(IntegerReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(OptionalInt.class)
-    public RestletTeleReader getOptionalIntegerReader(OptionalIntReader impl) {
+    public RestletReader optionalIntegerReader(OptionalIntReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Long.class)
-    public RestletTeleReader getLongReader(LongReader impl) {
+    public RestletReader longReader(LongReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(long.class)
-    public RestletTeleReader getLngReader(LongReader impl) {
+    public RestletReader lngReader(LongReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(OptionalLong.class)
-    public RestletTeleReader getOptionalLongReader(OptionalLongReader impl) {
+    public RestletReader optionalLongReader(OptionalLongReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Float.class)
-    public RestletTeleReader getFloatReader(FloatReader impl) {
+    public RestletReader floatReader(FloatReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(float.class)
-    public RestletTeleReader getFltReader(FloatReader impl) {
+    public RestletReader fltReader(FloatReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Double.class)
-    public RestletTeleReader getDoubleReader(DoubleReader impl) {
+    public RestletReader doubleReader(DoubleReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(double.class)
-    public RestletTeleReader getDblReader(DoubleReader impl) {
+    public RestletReader dblReader(DoubleReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Date.class)
-    public RestletTeleReader getDateReader(DateReader impl) {
+    public RestletReader dateReader(DateReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(LocalDate.class)
-    public RestletTeleReader getLocalDateReader(LocalDateReader impl) {
+    public RestletReader localDateReader(LocalDateReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(LocalTime.class)
-    public RestletTeleReader getLocalTimeReader(LocalTimeReader impl) {
+    public RestletReader localTimeReader(LocalTimeReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(LocalDateTime.class)
-    public RestletTeleReader getLocalDateTimeReader(LocalDateTimeReader impl) {
+    public RestletReader localDateTimeReader(LocalDateTimeReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(Profile.class)
-    public RestletTeleReader getProfileReader(ProfileReader impl) {
-        return RestletReaderProxy.of(impl);
-    }
-
-    @Singleton
-    @Classed(Principal.class)
-    public RestletTeleReader getPrincipalReader(PrincipalReader impl) {
+    public RestletReader profileReader(ProfileReader impl) {
         return RestletReaderProxy.of(impl);
     }
 
     @Singleton
     @Classed(HttpFileReader.class)
-    public RestletTeleReader getHttpFileReader(HttpFileReader impl) {
+    public RestletReader httpFileReader(HttpFileReader impl) {
         return RestletReaderProxy.of(impl);
     }
 

@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -16,7 +16,8 @@
 
 package colesico.framework.assist.codegen;
 
-import org.apache.commons.lang3.StringUtils;
+import static colesico.framework.assist.StringUtils.isBlank;
+
 /*
 
   Usage in maven compiler plugin:
@@ -37,7 +38,7 @@ public enum CodegenMode {
         this.key = key;
     }
 
-    public String getKey() {
+    public String key() {
         return key;
     }
 
@@ -51,13 +52,13 @@ public enum CodegenMode {
 
     public static CodegenMode fromKey(String key) {
         // Default codegen mode is for production
-        if (StringUtils.isBlank(key)) {
+        if (isBlank(key)) {
             return CodegenMode.DEFAULT;
         }
 
         // find out specified mode
         for (CodegenMode mode : CodegenMode.values()) {
-            if (mode.getKey().equals(key)) {
+            if (mode.key().equals(key)) {
                 return mode;
             }
         }

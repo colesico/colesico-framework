@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -14,28 +14,21 @@
  * limitations under the License.
  */
 
-import colesico.framework.ioc.ioclet.Ioclet;
-
 module colesico.framework.ioc {
 
     // Compile time
     requires static java.compiler;
-    requires static com.squareup.javapoet;
+    requires static jdk.compiler;
+    requires static com.palantir.javapoet;
 
     // Inherited in client projects
-    requires transitive javax.inject;
+    requires transitive jakarta.inject;
 
-    requires jdk.compiler;
-
-    //requires slf4j.api;
     requires org.slf4j;
-
-    requires static org.apache.commons.lang3;
 
     // API
     exports colesico.framework.assist;
     exports colesico.framework.assist.codegen;
-
     exports colesico.framework.ioc;
     exports colesico.framework.ioc.ioclet;
     exports colesico.framework.ioc.key;
@@ -50,6 +43,7 @@ module colesico.framework.ioc {
     exports colesico.framework.ioc.codegen.parser;
     exports colesico.framework.ioc.codegen.generator;
     exports colesico.framework.assist.codegen.model;
+    exports colesico.framework.assist.spi;
 
-    uses Ioclet;
+    uses colesico.framework.ioc.ioclet.Ioclet;
 }

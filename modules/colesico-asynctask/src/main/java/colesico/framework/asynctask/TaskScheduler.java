@@ -1,14 +1,17 @@
 package colesico.framework.asynctask;
 
+import java.util.Collection;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Is used to create task execution schedule
+ * Scheduled task execution
  */
-public interface TaskScheduler {
-    <P> void schedule(P taskPayload, long delay, TimeUnit unit);
+public interface TaskScheduler extends TaskExecutor {
 
-    <P> void scheduleAtFixedRate(P taskPayload, long initialDelay, long period, TimeUnit unit);
+    <T, R> Collection<Future<R>> schedule(T task, long delay, TimeUnit unit);
 
-    <P> void scheduleWithFixedDelay(P taskPayload, long initialDelay, long delay, TimeUnit unit);
+    <T> void scheduleAtFixedRate(T task, long initialDelay, long period, TimeUnit unit);
+
+    <T> void scheduleWithFixedDelay(T task, long initialDelay, long delay, TimeUnit unit);
 }

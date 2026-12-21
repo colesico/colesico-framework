@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -19,7 +19,7 @@ package colesico.framework.config.codegen;
 import colesico.framework.assist.codegen.model.ClassElement;
 import colesico.framework.assist.codegen.model.ClassType;
 import colesico.framework.config.ConfigModel;
-import colesico.framework.config.DefaultConfig;
+import colesico.framework.config.DefaultMessage;
 import colesico.framework.ioc.conditional.Substitution;
 
 import javax.lang.model.type.TypeMirror;
@@ -56,7 +56,7 @@ public class ConfigElement {
 
     /**
      * Scoped annotation type
-     * @see javax.inject.Singleton
+     * @see jakarta.inject.Singleton
      * @see colesico.framework.ioc.scope.Unscoped
      * @see colesico.framework.ioc.scope.CustomScope
      */
@@ -73,17 +73,17 @@ public class ConfigElement {
     private ConfigSourceElement source;
 
     /**
-     * @see DefaultConfig
+     * @see DefaultMessage
      */
     private final boolean defaultMessage;
 
     /**
-     * If @Classed annotation is defined on configuration instance
+     * If {@link colesico.framework.ioc.production.Classed} annotation is defined on configuration instance
      */
     private final TypeMirror classedQualifier;
 
     /**
-     * If @Named annotation is defined on configuration instance
+     * If {@link jakarta.inject.Named} annotation is defined on configuration instance
      */
     private final String namedQualifier;
 
@@ -110,47 +110,47 @@ public class ConfigElement {
         this.namedQualifier = namedQualifier;
     }
 
-    public ClassElement getOriginClass() {
+    public ClassElement originClass() {
         return originClass;
     }
 
-    public ClassElement getPrototype() {
+    public ClassElement prototype() {
         return prototype;
     }
 
-    public ClassType getCondition() {
+    public ClassType condition() {
         return condition;
     }
 
-    public Substitution getSubstitution() {
+    public Substitution substitution() {
         return substitution;
     }
 
-    public ConfigModel getModel() {
+    public ConfigModel model() {
         return model;
     }
 
-    public ConfigScopedElement getScoped() {
+    public ConfigScopedElement scoped() {
         return scoped;
     }
 
-    public ClassElement getTarget() {
+    public ClassElement target() {
         return target;
     }
 
-    public boolean getDefaultMessage() {
+    public boolean defaultMessage() {
         return defaultMessage;
     }
 
-    public TypeMirror getClassedQualifier() {
+    public TypeMirror classedQualifier() {
         return classedQualifier;
     }
 
-    public String getNamedQualifier() {
+    public String namedQualifier() {
         return namedQualifier;
     }
 
-    public ConfigSourceElement getSource() {
+    public ConfigSourceElement source() {
         return source;
     }
 
@@ -168,7 +168,7 @@ public class ConfigElement {
                 ", model=" + model +
                 ", target=" + target +
                 ", source=" + source +
-                ", defaultMessage=" + defaultMessage +
+                ", defaultConfig=" + defaultMessage +
                 ", classedQualifier=" + classedQualifier +
                 ", namedQualifier='" + namedQualifier + '\'' +
                 '}';

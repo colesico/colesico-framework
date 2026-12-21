@@ -1,5 +1,5 @@
 /*
- * Copyright © 2014-2020 Vladlen V. Larionov and others as noted.
+ * Copyright © 2014-2025 Vladlen V. Larionov and others as noted.
  *
  * Licensed under the Apache License, Version 2.0 (the "License");
  * you may not use this file except in compliance with the License.
@@ -7,7 +7,7 @@
  *
  *     http://www.apache.org/licenses/LICENSE-2.0
  *
- * Unless required by applicable law or agreed to in writing, software
+ * Unless required by applicable law or agreed to  in writing, software
  * distributed under the License is distributed on an "AS IS" BASIS,
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
@@ -16,19 +16,28 @@
 
 package colesico.framework.webstatic;
 
-import org.apache.commons.io.FilenameUtils;
-import org.apache.commons.lang3.StringUtils;
-
 public class MimeAssist {
-    protected static final String DEFAULT_CONTENT_TYPE = "application/octet-stream";
 
-    public static String getContentType(String resourcePath) {
+    protected static final String DEFAULT_MIME_TYPE = "application/octet-stream";
+
+    public static String fileExtension(String fileName) {
+        if (fileName == null) {
+            return "";
+        }
+        int lastIndexOf = fileName.lastIndexOf(".");
+        if (lastIndexOf == -1 || lastIndexOf == 0) {
+            return "";
+        }
+        return fileName.substring(lastIndexOf + 1);
+    }
+
+    public static String mimeType(String resourcePath) {
         try {
-            String resourceExt = StringUtils.lowerCase(FilenameUtils.getExtension(resourcePath));
+            String resourceExt = fileExtension(resourcePath).toLowerCase();
             MimeType mimeType = MimeType.valueOf(resourceExt);
-            return mimeType.getContentType();
+            return mimeType.value();
         } catch (IllegalArgumentException ex) {
-            return DEFAULT_CONTENT_TYPE;
+            return DEFAULT_MIME_TYPE;
         }
     }
 
