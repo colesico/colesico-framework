@@ -39,7 +39,7 @@ public class JwtTokenUtils {
     public String createAccessToken(String subject, Map<String, Object> claims) {
         return Jwts.builder()
                 .subject(subject)
-                .claims(new HashMap<>(claims))
+                .claims(copyClaims(claims))
                 .claim(TOKEN_TYPE_CLAIM, ACCESS_TOKEN_TYPE)
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis() + accessTtlMs))
@@ -48,14 +48,23 @@ public class JwtTokenUtils {
     }
 
     public String createRefreshToken(String subject) {
+        return createRefreshToken(subject, Map.of());
+    }
+
+    public String createRefreshToken(String subject, Map<String, Object> claims) {
         return Jwts.builder()
                 .subject(subject)
+                .claims(copyClaims(claims))
                 .claim(TOKEN_TYPE_CLAIM, REFRESH_TOKEN_TYPE)
                 .issuedAt(new Date())
                 .id(UUID.randomUUID().toString())
                 .expiration(new Date(System.currentTimeMillis() + refreshTtlMs))
                 .signWith(refreshKey)
                 .compact();
+    }
+
+    private static Map<String, Object> copyClaims(Map<String, Object> claims) {
+        return claims == null ? new HashMap<>() : new HashMap<>(claims);
     }
 
     private Claims parseToken(String token, SecretKey key) throws ExpiredJwtException, IllegalArgumentException {

@@ -11,8 +11,20 @@ import jakarta.inject.Inject;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
 
 abstract public class JwtAuthenticator implements Authenticator<JwtMessage, LogoutMessage> {
+
+    private static final Set<String> RESERVED_CLAIMS = Set.of(
+            Claims.SUBJECT,
+            Claims.ISSUED_AT,
+            Claims.EXPIRATION,
+            Claims.NOT_BEFORE,
+            Claims.ID,
+            Claims.ISSUER,
+            Claims.AUDIENCE,
+            JwtTokenUtils.TOKEN_TYPE_CLAIM
+    );
 
     protected final JwtTokenUtils tokenUtils;
     protected final JwtClient client;
@@ -82,6 +94,9 @@ abstract public class JwtAuthenticator implements Authenticator<JwtMessage, Logo
                 client.clearTokens();
                 return AuthenticationOutcome.failure("RefreshAccessTokenFailure");
             }
+            if (claims.isEmpty()) {
+                claims = extractClaims(refreshClaims);
+            }
 
             var accessToken = tokenUtils.createAccessToken(subject, claims);
 
@@ -102,16 +117,28 @@ abstract public class JwtAuthenticator implements Authenticator<JwtMessage, Logo
     }
 
     /**
-     * Default implementation. Override and
-     * return null to deny access token refresh
+     * Default implementation. Override to reload identity claims from a storage
+     * during token refresh. Return null to deny access token refresh.
+     * <p>
+     * If an empty map is returned, the claims stored in the refresh token are reused.
      */
     protected Map<String, Object> provideClaims(String subject) {
         return new HashMap<>();
     }
 
+    protected Map<String, Object> extractClaims(Claims tokenClaims) {
+        Map<String, Object> result = new HashMap<>();
+        for (Map.Entry<String, Object> entry : tokenClaims.entrySet()) {
+            if (!RESERVED_CLAIMS.contains(entry.getKey())) {
+                result.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return result;
+    }
+
     protected AuthenticationOutcome releaseTokens(String subject, Map<String, Object> claims) {
         String accessToken = tokenUtils.createAccessToken(subject, claims);
-        String refreshToken = tokenUtils.createRefreshToken(subject);
+        String refreshToken = tokenUtils.createRefreshToken(subject, claims);
         client.populateTokens(accessToken, refreshToken);
         return successOutcome(subject, claims);
     }
