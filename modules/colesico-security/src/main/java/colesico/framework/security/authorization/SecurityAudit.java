@@ -19,16 +19,25 @@ package colesico.framework.security.authorization;
 import java.lang.annotation.*;
 
 /**
- * Defines security auditors to check authorities on method invocation
+ * Defines a security auditor to check authorities on method invocation.
+ * <p>
+ * The annotation is repeatable: several auditors can be declared on the same
+ * method or class, each in its own {@code @SecurityAudit} annotation.
  */
 @Retention(RetentionPolicy.RUNTIME)
 @Target({ElementType.METHOD, ElementType.TYPE})
 @Inherited
 @Documented
+@Repeatable(SecurityAudits.class)
 public @interface SecurityAudit {
 
     /**
-     * Auditors to be invoked
+     * Auditor to be invoked
      */
-    Class<? extends AuditInterceptor>[] value();
+    Class<? extends AuditInterceptor> value();
+
+    /**
+     * Parameters to be passed to the auditor
+     */
+    String[] params() default {};
 }

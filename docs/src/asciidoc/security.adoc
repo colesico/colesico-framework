@@ -107,7 +107,7 @@ The sealed interface with four types:
 
 ==== SecurityAudit
 
-`SecurityAudit` specifies `AuditInterceptor` classes for method invocation, enabling access control and logging.
+`SecurityAudit` specifies an `AuditInterceptor` class for method invocation, enabling access control and logging. The annotation is repeatable: several auditors can be declared on the same method or class, each in its own `@SecurityAudit`. The `params` attribute defines string parameters passed to the auditor via interceptor options.
 
 ==== RequireIdentity
 

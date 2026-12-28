@@ -19,7 +19,10 @@ package colesico.framework.security.authorization;
 import colesico.framework.service.interception.Interceptor;
 
 /**
- * Is used to handle security audit interception
+ * Is used to handle security audit interception.
+ * <p>
+ * The {@code options} argument contains the {@link String[]} parameters
+ * declared in {@link SecurityAudit#params()}.
  *
  * @see SecurityAudit
  * @see RequireIdentity
