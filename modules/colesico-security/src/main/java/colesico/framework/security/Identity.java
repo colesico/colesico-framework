@@ -37,11 +37,6 @@ public sealed interface Identity permits IssuedIdentity {
     String ROLES_CLAIM = "roles";
 
     /**
-     * The claim key for the permissions' holder.
-     */
-    String PERMISSIONS_CLAIM = "permissions";
-
-    /**
      * Returns the unique identifier of this identity (e.g., UUID, strategy, or numeric ID).
      */
     String id();
