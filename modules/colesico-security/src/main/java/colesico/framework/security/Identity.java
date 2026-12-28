@@ -70,25 +70,21 @@ public sealed interface Identity permits IssuedIdentity {
     /**
      * Retrieves a claim by its key and casts it to the specified type.
      */
-    default <C> Optional<C> claim(String key, Class<C> type) {
-        Object value = claims().get(key);
-        return type.isInstance(value) ? Optional.of(type.cast(value)) : Optional.empty();
-    }
-
-    /**
-     * Syntactic sugar for retrieving a typed claim with a default value.
-     */
-    default <C> C claimOrElse(String key, Class<C> type, C defaultValue) {
-        return claim(key, type).orElse(defaultValue);
+    default <C> Optional<C> claim(String key, Class<C> clazz) {
+        return Optional.ofNullable((C) claims().get(key));
     }
 
     /**
      * Provides built-in support for Roles (RBAC).
      */
     default Set<String> roles() {
-        return claim(ROLES_CLAIM, Set.class)
-                .map(set -> (Set<String>) set)
-                .orElse(Collections.emptySet());
+        var rolesClaim = claims().get(ROLES_CLAIM);
+        if (rolesClaim == null) {
+            return Collections.emptySet();
+        }
+        return rolesClaim instanceof Set<?> set
+                ? (Set<String>) set
+                : new HashSet<>((Collection<String>) rolesClaim);
     }
 
     /**
@@ -96,22 +92,6 @@ public sealed interface Identity permits IssuedIdentity {
      */
     default boolean hasRole(String role) {
         return roles().contains(role);
-    }
-
-    /**
-     * Provides built-in support for Permissions/Authorities.
-     */
-    default Set<String> permissions() {
-        return claim(PERMISSIONS_CLAIM, Set.class)
-                .map(set -> (Set<String>) set)
-                .orElse(Collections.emptySet());
-    }
-
-    /**
-     * Checks if the identity has the specified permission.
-     */
-    default boolean hasPermission(String permission) {
-        return permissions().contains(permission);
     }
 
 }
