@@ -113,6 +113,10 @@ The sealed interface with four types:
 
 `RequireIdentity` ensures an identity exists before method execution, using `RequireIdentityAudit`.
 
+==== RequireRoles
+
+`RequireRoles` ensures the current identity exists and has at least one of the specified roles before method execution, using `RequireRolesAudit`.
+
 == Code generation integration
 
 The `SecurityModulator` integrates with the Service module at compile time:

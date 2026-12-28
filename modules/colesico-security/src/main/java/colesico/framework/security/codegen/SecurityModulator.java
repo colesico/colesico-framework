@@ -29,6 +29,8 @@ import colesico.framework.security.authentication.AuthenticationOptions;
 import colesico.framework.security.authentication.Authentications;
 import colesico.framework.security.authorization.RequireIdentity;
 import colesico.framework.security.authorization.RequireIdentityAudit;
+import colesico.framework.security.authorization.RequireRoles;
+import colesico.framework.security.authorization.RequireRolesAudit;
 import colesico.framework.security.authorization.SecurityAudit;
 import colesico.framework.security.authorization.SecurityAudits;
 import colesico.framework.service.interception.Interceptor;
@@ -68,6 +70,7 @@ public class SecurityModulator extends Modulator {
         List<SecurityAuditorElement> auditors = new ArrayList<>();
 
         retrieveRequireIdentity().ifPresent(auditors::add);
+        retrieveRequireRoles().ifPresent(auditors::add);
         auditors.addAll(retrieveSecurityAudit());
 
         int auditorIdx = 0;
@@ -105,6 +108,20 @@ public class SecurityModulator extends Modulator {
             return Optional.empty();
         }
         var se = new SecurityAuditorElement(ClassElement.of(processorContext().processingEnv(), RequireIdentityAudit.class), new String[0]);
+        return Optional.of(se);
+    }
+
+    private Optional<SecurityAuditorElement> retrieveRequireRoles() {
+        var requireRoles = serviceMethod.originMethod().annotation(RequireRoles.class);
+        if (requireRoles == null) {
+            requireRoles = service.originClass().annotation(RequireRoles.class);
+        }
+        if (requireRoles == null) {
+            return Optional.empty();
+        }
+        var se = new SecurityAuditorElement(
+                ClassElement.of(processorContext().processingEnv(), RequireRolesAudit.class),
+                requireRoles.unwrap().value());
         return Optional.of(se);
     }
 

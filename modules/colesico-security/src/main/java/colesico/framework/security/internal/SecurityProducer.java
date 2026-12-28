@@ -23,6 +23,7 @@ import colesico.framework.security.IdentityContext;
 import colesico.framework.security.SecurityManager;
 import colesico.framework.security.authentication.*;
 import colesico.framework.security.authorization.RequireIdentityAudit;
+import colesico.framework.security.authorization.RequireRolesAudit;
 
 import jakarta.inject.Singleton;
 
@@ -32,6 +33,7 @@ import jakarta.inject.Singleton;
 @Produce(value = AuthenticationContextImpl.class, keyType = AuthenticationContext.class, scoped = Singleton.class)
 @Produce(value = AuthenticationInterceptorImpl.class, keyType = AuthenticationInterceptor.class)
 @Produce(RequireIdentityAudit.class)
+@Produce(RequireRolesAudit.class)
 @Produce(AuthenticationFactory.class)
 public class SecurityProducer {
 
