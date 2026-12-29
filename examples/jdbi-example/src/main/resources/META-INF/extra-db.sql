@@ -2,5 +2,4 @@ create table if not exists avalues(
   akey numeric,
   avalue  varchar(32)
 );
-delete from avalues;
-insert into avalues values( 2, 'b-value' );
+merge into avalues key(akey) values( 2, 'b-value' );
