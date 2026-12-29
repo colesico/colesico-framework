@@ -22,13 +22,17 @@ import colesico.framework.assist.codegen.ArrayCodegen;
 import colesico.framework.assist.codegen.CodegenUtils;
 import colesico.framework.assist.codegen.model.AnnotationAssist;
 import colesico.framework.assist.codegen.model.ClassElement;
+import colesico.framework.assist.codegen.model.ParserElement;
 import colesico.framework.security.authentication.Authentication;
 import colesico.framework.security.authentication.AuthenticationInterceptor;
 import colesico.framework.security.authentication.AuthenticationOptions;
 import colesico.framework.security.authentication.Authentications;
 import colesico.framework.security.authorization.RequireIdentity;
 import colesico.framework.security.authorization.RequireIdentityAudit;
+import colesico.framework.security.authorization.RequireRoles;
+import colesico.framework.security.authorization.RequireRolesAudit;
 import colesico.framework.security.authorization.SecurityAudit;
+import colesico.framework.security.authorization.SecurityAudits;
 import colesico.framework.service.interception.Interceptor;
 import colesico.framework.service.codegen.model.InterceptionElement;
 import colesico.framework.service.codegen.model.InterceptionPhases;
@@ -66,6 +70,7 @@ public class SecurityModulator extends Modulator {
         List<SecurityAuditorElement> auditors = new ArrayList<>();
 
         retrieveRequireIdentity().ifPresent(auditors::add);
+        retrieveRequireRoles().ifPresent(auditors::add);
         auditors.addAll(retrieveSecurityAudit());
 
         int auditorIdx = 0;
@@ -81,7 +86,16 @@ public class SecurityModulator extends Modulator {
             // Add interceptor invocation code
             CodeBlock.Builder codeBlock = CodeBlock.builder();
             codeBlock.add("$N::$N", fieldName, Interceptor.INTERCEPT_METHOD);
-            serviceMethod.addInterception(InterceptionPhases.AUTHORIZATION, new InterceptionElement(codeBlock.build()));
+
+            ArrayCodegen paramsCodegen = new ArrayCodegen(ClassName.get(String.class));
+            for (String param : sae.params()) {
+                paramsCodegen.add("$S", param);
+            }
+            CodeBlock.Builder optionsBlock = CodeBlock.builder();
+            optionsBlock.add(paramsCodegen.toFormat(), paramsCodegen.toValues());
+
+            serviceMethod.addInterception(InterceptionPhases.AUTHORIZATION,
+                    new InterceptionElement(codeBlock.build(), optionsBlock.build()));
         }
     }
 
@@ -93,25 +107,56 @@ public class SecurityModulator extends Modulator {
         if (requireIdentity == null) {
             return Optional.empty();
         }
-        var se = new SecurityAuditorElement(ClassElement.of(processorContext().processingEnv(), RequireIdentityAudit.class));
+        var se = new SecurityAuditorElement(ClassElement.of(processorContext().processingEnv(), RequireIdentityAudit.class), new String[0]);
+        return Optional.of(se);
+    }
+
+    private Optional<SecurityAuditorElement> retrieveRequireRoles() {
+        var requireRoles = serviceMethod.originMethod().annotation(RequireRoles.class);
+        if (requireRoles == null) {
+            requireRoles = service.originClass().annotation(RequireRoles.class);
+        }
+        if (requireRoles == null) {
+            return Optional.empty();
+        }
+        var se = new SecurityAuditorElement(
+                ClassElement.of(processorContext().processingEnv(), RequireRolesAudit.class),
+                requireRoles.unwrap().value());
         return Optional.of(se);
     }
 
     private List<SecurityAuditorElement> retrieveSecurityAudit() {
-        List<SecurityAuditorElement> result = new ArrayList<>();
-
-        var securityAudit = serviceMethod.originMethod().annotation(SecurityAudit.class);
-        if (securityAudit == null) {
-            securityAudit = service.originClass().annotation(SecurityAudit.class);
+        List<AnnotationAssist<SecurityAudit>> audits = findSecurityAudits(serviceMethod.originMethod());
+        if (audits.isEmpty()) {
+            audits = findSecurityAudits(service.originClass());
         }
-        if (securityAudit == null) {
+
+        List<SecurityAuditorElement> result = new ArrayList<>();
+        for (AnnotationAssist<SecurityAudit> audit : audits) {
+            TypeMirror tm = audit.valueTypeMirror(SecurityAudit::value);
+            SecurityAuditorElement se = new SecurityAuditorElement(
+                    ClassElement.of(processorContext().processingEnv(), (DeclaredType) tm),
+                    audit.unwrap().params());
+            result.add(se);
+        }
+
+        return result;
+    }
+
+    private List<AnnotationAssist<SecurityAudit>> findSecurityAudits(ParserElement element) {
+        List<AnnotationAssist<SecurityAudit>> result = new ArrayList<>();
+
+        AnnotationAssist<SecurityAudit> audit = element.annotation(SecurityAudit.class);
+        if (audit != null) {
+            result.add(audit);
             return result;
         }
 
-        TypeMirror[] tmArr = securityAudit.valueTypeMirrors(a -> a.value());
-        for (TypeMirror tm : tmArr) {
-            SecurityAuditorElement se = new SecurityAuditorElement(ClassElement.of(processorContext().processingEnv(), (DeclaredType) tm));
-            result.add(se);
+        AnnotationAssist<SecurityAudits> audits = element.annotation(SecurityAudits.class);
+        if (audits != null) {
+            for (SecurityAudit value : audits.unwrap().value()) {
+                result.add(new AnnotationAssist<>(processorContext.processingEnv(), value));
+            }
         }
 
         return result;

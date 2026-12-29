@@ -15,7 +15,7 @@ public @interface AuthenticationOptions {
     /**
      * Determines the execution strategy for authentication.
      */
-    Strategy strategy();
+    Strategy strategy() default Strategy.IF_NECESSARY;
 
     /**
      * Custom authentication result handler

@@ -50,10 +50,9 @@ public class AuthenticationInterceptorImpl implements AuthenticationInterceptor 
                     return resultHandler.handleResult(result, context);
                 } else {
                     return switch (result) {
-                        case AuthenticationResult.Success _ -> context.proceed();
+                        case AuthenticationResult.Success _,
+                             AuthenticationResult.Failure _ -> context.proceed();
                         case AuthenticationResult.Stage _ -> null;
-                        case AuthenticationResult.Failure f ->
-                                throw new UnauthenticatedException(f.message() != null ? f.message().toString() : "Unauthenticated");
                     };
                 }
             default:

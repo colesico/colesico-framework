@@ -32,6 +32,7 @@ public class DefaultClient implements BasicClient {
 
     @Override
     public void challenge(String realm) {
+        log.debug("Basic authentication challenge requested for realm: {}", realm);
     }
 
     @Override

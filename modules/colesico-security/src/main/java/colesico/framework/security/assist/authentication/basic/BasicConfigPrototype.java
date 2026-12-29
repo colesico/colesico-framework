@@ -13,7 +13,10 @@ abstract public class BasicConfigPrototype {
     }
 
     /**
-     * Message digest to hash password
+     * Message digest to hash password.
+     * <p>
+     * Only strong algorithms are accepted: SHA-256, SHA-384, SHA-512, SHA-512/256,
+     * SHA3-256, SHA3-384, SHA3-512.
      */
     public String passwordDigest() {
         return "SHA-256";

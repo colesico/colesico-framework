@@ -4,8 +4,11 @@ import colesico.framework.config.Config;
 import colesico.framework.config.FromSource;
 import colesico.framework.config.UseFileSource;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 @Config
 @UseFileSource(bindAll = false, file = "accounts.properties", optional = true)
@@ -17,27 +20,30 @@ public class DefaultAccounts implements BasicAccounts {
     /**
      * Format:
      * <p>
-     * admin.password=secret1
+     * admin.password=&lt;password hash in hex&gt;
      * admin.roles=ADMIN,MANAGER
      * <p>
-     * user1.password=qwerty11
+     * user1.password=&lt;password hash in hex&gt;
      * user1.roles=USER,GUEST
      */
     @FromSource
-    private Properties accounts;
+    private volatile Properties accounts;
 
     private final Map<String, Entry> entries = new ConcurrentHashMap<>();
 
     @Override
     public BasicAccounts.Account findAccount(String login, String passwordHash) {
+        if (login == null || passwordHash == null) {
+            return null;
+        }
         var entry = getEntry(login);
         if (entry == null) {
             return null;
         }
-        if (!passwordHash.equals(entry.password)) {
+        if (!constantTimeEquals(entry.password(), passwordHash)) {
             return null;
         }
-        return new Account(login, entry.roles);
+        return new Account(login, entry.roles());
     }
 
     private Entry getEntry(String login) {
@@ -45,14 +51,21 @@ public class DefaultAccounts implements BasicAccounts {
         if (entry != null) {
             return entry;
         }
-        String password = accounts.getProperty(login + PASSWORD_SUFFIX);
+        Properties props = accounts;
+        if (props == null) {
+            return null;
+        }
+        String password = props.getProperty(login + PASSWORD_SUFFIX);
         if (password == null) {
             return null;
         }
         Set<String> roles;
-        String rolesStr = accounts.getProperty(login + ROLES_SUFFIX);
+        String rolesStr = props.getProperty(login + ROLES_SUFFIX);
         if (rolesStr != null) {
-            roles = Set.of(rolesStr.split(","));
+            roles = Arrays.stream(rolesStr.split(","))
+                    .map(String::trim)
+                    .filter(role -> !role.isEmpty())
+                    .collect(Collectors.toUnmodifiableSet());
         } else {
             roles = Set.of();
         }
@@ -63,6 +76,14 @@ public class DefaultAccounts implements BasicAccounts {
 
     public void setAccounts(Properties accounts) {
         this.accounts = accounts;
+        entries.clear();
+    }
+
+    private static boolean constantTimeEquals(String a, String b) {
+        if (a == null || b == null) {
+            return false;
+        }
+        return MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }
 
     public record Entry(String login, String password, Set<String> roles) {
